@@ -1,0 +1,19 @@
+Hueman
+Copyright 2026 Google LLC
+
+The Python reference implementation (skin_bssrdf/spectral_data.py) includes
+tabulated physical measurement data from the following public scientific sources:
+
+- Tabulated Molar Extinction Coefficients for Hemoglobin in Water (HbO2 and Hb),
+  compiled by Scott Prahl (Oregon Medical Laser Center,
+  https://omlc.org/spectra/hemoglobin/summary.html) from measurements by
+  W. B. Gratzer and N. Kollias.
+- CIE 1931 2-degree Standard Observer color matching functions and CIE Standard
+  Illuminant D65 spectral power distribution (International Commission on
+  Illumination).
+
+The calibration data set (skin_bssrdf/data/nist_skin_reflectance_400_700nm.csv) is a
+400-700 nm subset of the NIST Reference Data Set of Human Skin Reflectance
+(C. C. Cooksey, D. W. Allen, B. K. Tsai, J. Res. Natl. Inst. Stand. Technol. 122:26, 2017,
+https://doi.org/10.6028/jres.122.026; data https://doi.org/10.18434/M38597), a work of the
+U.S. Government.

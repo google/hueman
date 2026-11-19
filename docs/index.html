@@ -1,0 +1,732 @@
+<!doctype html>
+<!--
+  Copyright 2026 Google LLC
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Hueman generates physically based human skin tones from melanin and hemoglobin parameters in C++, GLSL, Kotlin, and JavaScript.">
+  <title>Hueman — Physically based human skin tones</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Ccircle cx='11.5' cy='11.5' r='5.4' fill='%23F3C6BF'/%3E%3Ccircle cx='20.5' cy='11.5' r='5.4' fill='%23D69F89'/%3E%3Ccircle cx='11.5' cy='20.5' r='5.4' fill='%239D6D4E'/%3E%3Ccircle cx='20.5' cy='20.5' r='5.4' fill='%234B3524'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-title">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="currentColor" fill-opacity="0.08"/>
+          <circle cx="11.5" cy="11.5" r="5.2" fill="#F3C6BF"/>
+          <circle cx="20.5" cy="11.5" r="5.2" fill="#D69F89"/>
+          <circle cx="11.5" cy="20.5" r="5.2" fill="#9D6D4E"/>
+          <circle cx="20.5" cy="20.5" r="5.2" fill="#4B3524"/>
+        </svg>
+        <span class="brand-name">Hueman</span>
+      </div>
+
+      <nav aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="#picker">Picker</a></li>
+          <li><a href="#examples">Sweeps</a></li>
+          <li><a href="#usage">Implementations</a></li>
+          <li>
+            <a href="https://github.com/google/hueman" class="github-link">
+              GitHub
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 11L11 5M6 5h5v5"/>
+              </svg>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero section">
+      <div class="container">
+        <h1 id="main-title" tabindex="-1">Physically based human skin tones for C++, GLSL, Kotlin, and JS</h1>
+        <p class="lead">
+          Ad-hoc RGB or HSV palettes struggle to capture how skin undertones shift with pigmentation and blood flow. Hueman approximates the two-layer spectral BSSRDF skin model of Donner and Jensen (2006), calibrated against measured human skin (NIST reference skin reflectance data, 100 subjects), mapping physiological melanin and hemoglobin parameters directly to linear and display-ready sRGB under D65. An optional 2D display look (<code>colorfulness</code>) makes the physically accurate, naturally muted tones better suited to flat 2D UI swatches.
+        </p>
+
+        <dl class="facts-grid">
+          <div class="fact-item">
+            <dt>Physiological controls</dt>
+            <dd>
+              Driven by epidermal melanin concentration (<code>cm</code>), pheomelanin/eumelanin blend (<code>bm</code>), and dermal hemoglobin concentration (<code>ch</code>), plus an optional 2D display look (<code>colorfulness</code>).
+            </dd>
+          </div>
+          <div class="fact-item">
+            <dt>Real-time friendly</dt>
+            <dd>
+              Designed to be fast and compact: ships as a single, dependency-free file per language using lightweight arithmetic with no lookup textures or heap allocations required.
+            </dd>
+          </div>
+          <div class="fact-item">
+            <dt>Linear &amp; sRGB outputs</dt>
+            <dd>
+              Every standalone file exposes both <code>skinToneLinearRgb</code> for physically based lighting and shaders, and <code>skinTone</code> for gamma-encoded sRGB UI swatches.
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="picker" class="section section-bordered" aria-labelledby="picker-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="picker-heading">Interactive skin tone picker</h2>
+          <p>
+            Select a preset, adjust the physiological parameters, or drag directly inside the 2D parameter map. All colors and previews below run live in the browser using <code>hueman.js</code>.
+          </p>
+        </div>
+
+        <div class="playground-shell">
+          <div class="presets-bar" role="group" aria-label="Skin tone presets">
+            <span class="presets-label">Presets</span>
+            <div class="presets-list">
+              <button type="button" class="preset-chip" data-cm="0.012" data-bm="0.75" data-ch="0.020" aria-pressed="false">
+                <span class="color-swatch" aria-hidden="true"></span>
+                Fair Cool
+              </button>
+              <button type="button" class="preset-chip" data-cm="0.018" data-bm="0.35" data-ch="0.060" aria-pressed="false">
+                <span class="color-swatch" aria-hidden="true"></span>
+                Light Rosy
+              </button>
+              <button type="button" class="preset-chip" data-cm="0.060" data-bm="0.70" data-ch="0.030" aria-pressed="true">
+                <span class="color-swatch" aria-hidden="true"></span>
+                Warm Olive
+              </button>
+              <button type="button" class="preset-chip" data-cm="0.090" data-bm="0.18" data-ch="0.035" aria-pressed="false">
+                <span class="color-swatch" aria-hidden="true"></span>
+                Golden Tan
+              </button>
+              <button type="button" class="preset-chip" data-cm="0.160" data-bm="0.55" data-ch="0.035" aria-pressed="false">
+                <span class="color-swatch" aria-hidden="true"></span>
+                Medium Brown
+              </button>
+              <button type="button" class="preset-chip" data-cm="0.280" data-bm="0.70" data-ch="0.040" aria-pressed="false">
+                <span class="color-swatch" aria-hidden="true"></span>
+                Rich Umber
+              </button>
+              <button type="button" class="preset-chip" data-cm="0.450" data-bm="0.85" data-ch="0.050" aria-pressed="false">
+                <span class="color-swatch" aria-hidden="true"></span>
+                Deep Ebony
+              </button>
+              <button type="button" class="preset-chip" data-cm="0.020" data-bm="0.45" data-ch="0.100" aria-pressed="false">
+                <span class="color-swatch" aria-hidden="true"></span>
+                Flushed
+              </button>
+            </div>
+          </div>
+
+          <form id="picker-form" novalidate>
+            <div class="sliders-grid">
+              <div class="slider-field">
+                <div class="slider-header">
+                  <div>
+                    <label class="control-label" for="slider-cm">Epidermal melanin (<code>cm</code>)</label>
+                    <span class="control-hint"> &middot; Lightness to deep dark</span>
+                  </div>
+                  <output id="val-cm" class="slider-output" for="slider-cm">0.060 (6.0%)</output>
+                </div>
+                <canvas id="strip-cm" class="slider-strip" aria-hidden="true"></canvas>
+                <input type="range" id="slider-cm" min="0.001" max="0.500" step="0.001" value="0.060">
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-header">
+                  <div>
+                    <label class="control-label" for="slider-bm">Melanin blend (<code>bm</code>)</label>
+                    <span class="control-hint"> &middot; 0 pheomelanin &rarr; 1 eumelanin</span>
+                  </div>
+                  <output id="val-bm" class="slider-output" for="slider-bm">0.70</output>
+                </div>
+                <canvas id="strip-bm" class="slider-strip" aria-hidden="true"></canvas>
+                <input type="range" id="slider-bm" min="0.00" max="1.00" step="0.01" value="0.70">
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-header">
+                  <div>
+                    <label class="control-label" for="slider-ch">Dermal hemoglobin (<code>ch</code>)</label>
+                    <span class="control-hint"> &middot; Vascular pink/red undertone</span>
+                  </div>
+                  <output id="val-ch" class="slider-output" for="slider-ch">0.030 (3.0%)</output>
+                </div>
+                <canvas id="strip-ch" class="slider-strip" aria-hidden="true"></canvas>
+                <input type="range" id="slider-ch" min="0.001" max="0.100" step="0.001" value="0.030">
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-header">
+                  <div>
+                    <label class="control-label" for="slider-colorfulness">Display colorfulness</label>
+                    <span class="control-hint"> &middot; 0 physically accurate &middot; 1 full 2D look</span>
+                  </div>
+                  <output id="val-colorfulness" class="slider-output" for="slider-colorfulness">1.00</output>
+                </div>
+                <canvas id="strip-colorfulness" class="slider-strip" aria-hidden="true"></canvas>
+                <input type="range" id="slider-colorfulness" min="0.00" max="1.00" step="0.01" value="1.00">
+              </div>
+            </div>
+
+            <div class="playground-stage">
+              <figure class="stage-panel">
+                <figcaption class="stage-caption">
+                  <span class="stage-title">2D parameter manifold</span>
+                  <div class="midpoint-readout">
+                    <span id="slice-axis-label" hidden>cm &times; ch</span>
+                    <fieldset class="segmented-fieldset">
+                      <legend class="skip-link">2D slice axes</legend>
+                      <div class="segmented-options">
+                        <label class="segmented-option">
+                          <input type="radio" name="slice-plane" value="cm-ch" checked>
+                          <span>cm &times; ch</span>
+                        </label>
+                        <label class="segmented-option">
+                          <input type="radio" name="slice-plane" value="cm-bm">
+                          <span>cm &times; bm</span>
+                        </label>
+                        <label class="segmented-option">
+                          <input type="radio" name="slice-plane" value="bm-ch">
+                          <span>bm &times; ch</span>
+                        </label>
+                      </div>
+                    </fieldset>
+                  </div>
+                </figcaption>
+                <canvas
+                  id="slice-canvas"
+                  class="gradient-canvas stage-canvas interactive-canvas"
+                  role="img"
+                  aria-label="Interactive 2D skin tone slice over cm and ch"
+                ></canvas>
+              </figure>
+
+              <figure class="stage-panel">
+                <figcaption class="stage-caption">
+                  <span class="stage-title">Skin tone preview</span>
+                  <span class="midpoint-readout">
+                    <span id="preview-swatch-dot" class="color-swatch" aria-hidden="true"></span>
+                    <code id="preview-hex-code">#A9785B</code>
+                  </span>
+                </figcaption>
+                <div class="preview-split">
+                  <div id="swatch-flat" class="flat-swatch-card">
+                    <span id="swatch-hex-overlay" class="swatch-overlay-label">#A9785B</span>
+                    <span id="swatch-sub-overlay" class="swatch-overlay-sub">sRGB (169, 120, 91)</span>
+                  </div>
+                  <div class="sphere-wrap">
+                    <canvas
+                      id="sphere-canvas"
+                      class="sphere-canvas"
+                      role="img"
+                      aria-label="3D sphere shaded in linear RGB with specular sheen"
+                    ></canvas>
+                    <span class="sphere-tag">Lit in linear RGB</span>
+                  </div>
+                </div>
+              </figure>
+            </div>
+          </form>
+
+          <div class="readout-grid">
+            <div class="readout-card">
+              <div class="readout-info">
+                <span id="lbl-readout-hex" class="readout-title">sRGB Hex</span>
+                <span id="readout-hex" class="readout-value">#A9785B</span>
+              </div>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="readout-hex" aria-describedby="lbl-readout-hex">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                    <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>
+                  </svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 8.5l3 3 6-6.5"/>
+                  </svg>
+                  <span>Copy</span>
+                </button>
+                <span class="tip" role="status"></span>
+              </span>
+            </div>
+
+            <div class="readout-card">
+              <div class="readout-info">
+                <span id="lbl-readout-rgb" class="readout-title">sRGB (8-bit)</span>
+                <span id="readout-rgb" class="readout-value">rgb(169, 120, 91)</span>
+              </div>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="readout-rgb" aria-describedby="lbl-readout-rgb">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                    <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>
+                  </svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 8.5l3 3 6-6.5"/>
+                  </svg>
+                  <span>Copy</span>
+                </button>
+                <span class="tip" role="status"></span>
+              </span>
+            </div>
+
+            <div class="readout-card">
+              <div class="readout-info">
+                <span id="lbl-readout-lin" class="readout-title">Linear RGB</span>
+                <span id="readout-linear" class="readout-value">0.3959, 0.1878, 0.1046</span>
+              </div>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="readout-linear" aria-describedby="lbl-readout-lin">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                    <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>
+                  </svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 8.5l3 3 6-6.5"/>
+                  </svg>
+                  <span>Copy</span>
+                </button>
+                <span class="tip" role="status"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="code-card live-code-card">
+            <div class="code-header">
+              <div class="midpoint-readout">
+                <span id="live-call-filename" class="code-filename">Kotlin</span>
+                <fieldset class="segmented-fieldset">
+                  <legend class="skip-link">Snippet language</legend>
+                  <div class="segmented-options">
+                    <label class="segmented-option">
+                      <input type="radio" name="call-lang" value="kotlin" checked>
+                      <span>Kotlin</span>
+                    </label>
+                    <label class="segmented-option">
+                      <input type="radio" name="call-lang" value="cpp">
+                      <span>C++</span>
+                    </label>
+                    <label class="segmented-option">
+                      <input type="radio" name="call-lang" value="glsl">
+                      <span>GLSL</span>
+                    </label>
+                    <label class="segmented-option">
+                      <input type="radio" name="call-lang" value="js">
+                      <span>JS</span>
+                    </label>
+                  </div>
+                </fieldset>
+              </div>
+
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="live-call-code" aria-describedby="live-call-filename">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                    <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>
+                  </svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3.5 8.5l3 3 6-6.5"/>
+                  </svg>
+                  <span>Copy</span>
+                </button>
+                <span class="tip" role="status"></span>
+              </span>
+            </div>
+            <pre id="live-call-code" role="region" aria-label="Live function call" tabindex="0"><code></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="examples" class="section section-bordered" aria-labelledby="examples-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="examples-heading">Physiological parameter sweeps</h2>
+          <p>
+            Continuous 1D sweeps illustrating how each physiological parameter shapes skin reflectance. Click <strong>Inspect</strong> on any card to load its midpoint into the interactive picker.
+          </p>
+        </div>
+
+        <div class="examples-grid">
+          <article class="example-card">
+            <div class="example-header">
+              <div>
+                <h3 id="ex-melanin">Epidermal melanin sweep</h3>
+                <p class="example-meta"><code>cm: 0.01 &rarr; 0.48</code> &middot; <code>bm = 0.70, ch = 0.030</code></p>
+              </div>
+              <button
+                type="button"
+                class="inspect-button"
+                data-load-cm="0.060"
+                data-load-bm="0.70"
+                data-load-ch="0.030"
+                data-load-plane="cm-ch"
+                aria-describedby="ex-melanin"
+              >Inspect</button>
+            </div>
+            <canvas
+              class="gradient-canvas example-canvas"
+              data-sweep="cm"
+              data-min="0.01"
+              data-max="0.48"
+              data-bm="0.70"
+              data-ch="0.030"
+             
+              role="img"
+              aria-label="Melanin volume fraction sweep from 0.01 to 0.48"
+            ></canvas>
+            <p class="example-note">
+              Increasing epidermal melanin attenuates light nonlinearly across wavelengths, transitioning smoothly from fair to deep brown tones.
+            </p>
+          </article>
+
+          <article class="example-card">
+            <div class="example-header">
+              <div>
+                <h3 id="ex-blend-light">Melanin blend (medium skin)</h3>
+                <p class="example-meta"><code>bm: 0.0 &rarr; 1.0</code> &middot; <code>cm = 0.09, ch = 0.035</code></p>
+              </div>
+              <button
+                type="button"
+                class="inspect-button"
+                data-load-cm="0.090"
+                data-load-bm="0.20"
+                data-load-ch="0.035"
+                data-load-plane="cm-bm"
+                aria-describedby="ex-blend-light"
+              >Inspect</button>
+            </div>
+            <canvas
+              class="gradient-canvas example-canvas"
+              data-sweep="bm"
+              data-min="0.0"
+              data-max="1.0"
+              data-cm="0.09"
+              data-ch="0.035"
+             
+              role="img"
+              aria-label="Melanin blend sweep from pheomelanin to eumelanin at cm 0.09"
+            ></canvas>
+            <p class="example-note">
+              Pheomelanin (<code>bm = 0</code>) absorbs strongly in blue/green while transmitting red, producing warm golden-amber undertones compared to cooler eumelanin (<code>bm = 1</code>).
+            </p>
+          </article>
+
+          <article class="example-card">
+            <div class="example-header">
+              <div>
+                <h3 id="ex-blend-dark">Melanin blend (deep skin)</h3>
+                <p class="example-meta"><code>bm: 0.0 &rarr; 1.0</code> &middot; <code>cm = 0.35, ch = 0.040</code></p>
+              </div>
+              <button
+                type="button"
+                class="inspect-button"
+                data-load-cm="0.350"
+                data-load-bm="0.30"
+                data-load-ch="0.040"
+                data-load-plane="cm-bm"
+                aria-describedby="ex-blend-dark"
+              >Inspect</button>
+            </div>
+            <canvas
+              class="gradient-canvas example-canvas"
+              data-sweep="bm"
+              data-min="0.0"
+              data-max="1.0"
+              data-cm="0.35"
+              data-ch="0.040"
+             
+              role="img"
+              aria-label="Melanin blend sweep on deep skin at cm 0.35"
+            ></canvas>
+            <p class="example-note">
+              At high melanin concentrations, shifting <code>bm</code> separates warm reddish-chestnut dark tones from cool espresso undertones.
+            </p>
+          </article>
+
+          <article class="example-card">
+            <div class="example-header">
+              <div>
+                <h3 id="ex-hb-light">Dermal hemoglobin (fair skin)</h3>
+                <p class="example-meta"><code>ch: 0.01 &rarr; 0.10</code> &middot; <code>cm = 0.015, bm = 0.50</code></p>
+              </div>
+              <button
+                type="button"
+                class="inspect-button"
+                data-load-cm="0.015"
+                data-load-bm="0.50"
+                data-load-ch="0.050"
+                data-load-plane="cm-ch"
+                aria-describedby="ex-hb-light"
+              >Inspect</button>
+            </div>
+            <canvas
+              class="gradient-canvas example-canvas"
+              data-sweep="ch"
+              data-min="0.01"
+              data-max="0.10"
+              data-cm="0.015"
+              data-bm="0.50"
+             
+              role="img"
+              aria-label="Hemoglobin sweep from 0.01 to 0.10 on fair skin"
+            ></canvas>
+            <p class="example-note">
+              Oxy-hemoglobin's characteristic green/yellow absorption bands (542&nbsp;nm &amp; 576&nbsp;nm) drive rosy and flushed redness in lightly pigmented skin.
+            </p>
+          </article>
+
+          <article class="example-card">
+            <div class="example-header">
+              <div>
+                <h3 id="ex-hb-dark">Epidermal masking of blood</h3>
+                <p class="example-meta"><code>ch: 0.01 &rarr; 0.10</code> &middot; <code>cm = 0.28, bm = 0.70</code></p>
+              </div>
+              <button
+                type="button"
+                class="inspect-button"
+                data-load-cm="0.280"
+                data-load-bm="0.70"
+                data-load-ch="0.060"
+                data-load-plane="cm-ch"
+                aria-describedby="ex-hb-dark"
+              >Inspect</button>
+            </div>
+            <canvas
+              class="gradient-canvas example-canvas"
+              data-sweep="ch"
+              data-min="0.01"
+              data-max="0.10"
+              data-cm="0.28"
+              data-bm="0.70"
+             
+              role="img"
+              aria-label="Hemoglobin sweep from 0.01 to 0.10 on deep brown skin"
+            ></canvas>
+            <p class="example-note">
+              Because light must traverse the epidermis twice to reach dermal blood and exit, high epidermal melanin naturally attenuates surface flushing.
+            </p>
+          </article>
+
+          <article class="example-card">
+            <div class="example-header">
+              <div>
+                <h3 id="ex-colorfulness">Display colorfulness</h3>
+                <p class="example-meta"><code>colorfulness: 0 &rarr; 1</code> &middot; <code>cm = 0.06, bm = 0.35</code></p>
+              </div>
+              <button
+                type="button"
+                class="inspect-button"
+                data-load-cm="0.060"
+                data-load-bm="0.35"
+                data-load-ch="0.035"
+                data-load-plane="bm-ch"
+                aria-describedby="ex-colorfulness"
+              >Inspect</button>
+            </div>
+            <canvas
+              class="gradient-canvas example-canvas"
+              data-sweep="colorfulness"
+              data-min="0.0"
+              data-max="1.0"
+              data-cm="0.06"
+              data-bm="0.35"
+              data-ch="0.035"
+              role="img"
+              aria-label="Display colorfulness sweep from physically accurate to the full 2D look"
+            ></canvas>
+            <p class="example-note">
+              Physically accurate skin colors (left) are muted and span a narrow lightness range. The 2D display look (right) adds chroma and a warmer hue to light tones and expands lightness contrast, especially for dark tones.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="usage" class="section section-bordered" aria-labelledby="usage-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="usage-heading">Standalone runtime implementations</h2>
+          <p>
+            Each implementation is a single, dependency-free source file licensed under Apache&nbsp;2.0 with identical polynomial coefficients and accuracy.
+          </p>
+        </div>
+
+        <div class="usage-blocks">
+          <div class="usage-step">
+            <div class="usage-prose">
+              <h3 id="heading-kotlin">1. Kotlin &amp; Android</h3>
+              <p>
+                Copy <code>hueman-kotlin/Hueman.kt</code> into your project. Both functions carry <code>@JvmOverloads</code> for Java interoperability and accept an optional 3-element <code>FloatArray</code> to avoid allocations in per-frame loops.
+              </p>
+            </div>
+
+            <div class="code-card">
+              <div class="code-header">
+                <span class="code-filename">hueman-kotlin/Hueman.kt</span>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="code-kotlin" aria-describedby="heading-kotlin">
+                    <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                      <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>
+                    </svg>
+                    <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3.5 8.5l3 3 6-6.5"/>
+                    </svg>
+                    <span>Copy</span>
+                  </button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+              <pre id="code-kotlin" role="region" aria-labelledby="heading-kotlin" tabindex="0"><code><span class="tok-kw">import</span> com.google.android.hueman.skinTone
+<span class="tok-kw">import</span> com.google.android.hueman.skinToneLinearRgb
+
+<span class="tok-cm">// Display-ready gamma-encoded sRGB [0.0f, 1.0f] (default: full 2D display look)</span>
+<span class="tok-kw">val</span> srgb = <span class="tok-fn">skinTone</span>(cm = <span class="tok-num">0.06f</span>, bm = <span class="tok-num">0.70f</span>, ch = <span class="tok-num">0.03f</span>)
+
+<span class="tok-cm">// Allocation-free, physically accurate linear RGB for lighting/shaders</span>
+<span class="tok-kw">val</span> scratch = FloatArray(<span class="tok-num">3</span>)
+<span class="tok-fn">skinToneLinearRgb</span>(cm = <span class="tok-num">0.06f</span>, bm = <span class="tok-num">0.70f</span>, ch = <span class="tok-num">0.03f</span>, colorfulness = <span class="tok-num">0.0f</span>, out = scratch)</code></pre>
+            </div>
+          </div>
+
+          <div class="usage-step">
+            <div class="usage-prose">
+              <h3 id="heading-cpp">2. C++11 header-only</h3>
+              <p>
+                Include <code>hueman-cpp/hueman.hpp</code> directly or add <code>hueman-cpp/</code> via CMake (<code>hueman::hueman</code>). Both functions are <code>inline</code> and <code>noexcept</code>, returning <code>std::array&lt;float, 3&gt;</code>.
+              </p>
+            </div>
+
+            <div class="code-card">
+              <div class="code-header">
+                <span class="code-filename">hueman-cpp/hueman.hpp</span>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="code-cpp" aria-describedby="heading-cpp">
+                    <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                      <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>
+                    </svg>
+                    <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3.5 8.5l3 3 6-6.5"/>
+                    </svg>
+                    <span>Copy</span>
+                  </button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+              <pre id="code-cpp" role="region" aria-labelledby="heading-cpp" tabindex="0"><code><span class="tok-kw">#include</span> <span class="tok-str">"hueman.hpp"</span>
+
+<span class="tok-cm">// Gamma-encoded sRGB triplet in [0.0f, 1.0f] (default: full 2D display look)</span>
+<span class="tok-kw">auto</span> srgb = hueman::<span class="tok-fn">skinTone</span>(<span class="tok-num">0.06f</span>, <span class="tok-num">0.70f</span>, <span class="tok-num">0.03f</span>);
+
+<span class="tok-cm">// Physically accurate linear sRGB reflectance (colorfulness = 0)</span>
+<span class="tok-kw">auto</span> linear = hueman::<span class="tok-fn">skinToneLinearRgb</span>(<span class="tok-num">0.06f</span>, <span class="tok-num">0.70f</span>, <span class="tok-num">0.03f</span>, <span class="tok-num">0.0f</span>);</code></pre>
+            </div>
+          </div>
+
+          <div class="usage-step">
+            <div class="usage-prose">
+              <h3 id="heading-glsl">3. GLSL shaders</h3>
+              <p>
+                Paste or include <code>hueman-glsl/hueman.glsl</code> in OpenGL, Vulkan, or WebGL2 shaders. Uses vectorized <code>vec3</code> Horner evaluation with 3-argument and 4-argument (<code>colorfulness</code>) overloads.
+              </p>
+            </div>
+
+            <div class="code-card">
+              <div class="code-header">
+                <span class="code-filename">hueman-glsl/hueman.glsl</span>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="code-glsl" aria-describedby="heading-glsl">
+                    <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                      <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>
+                    </svg>
+                    <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3.5 8.5l3 3 6-6.5"/>
+                    </svg>
+                    <span>Copy</span>
+                  </button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+              <pre id="code-glsl" role="region" aria-labelledby="heading-glsl" tabindex="0"><code><span class="tok-cm">// Evaluate diffuse albedo in linear sRGB for physically based shading</span>
+<span class="tok-kw">vec3</span> albedo = <span class="tok-fn">skinToneLinearRgb</span>(uMelanin, uBlend, uHemoglobin, <span class="tok-num">0.0</span>);
+
+<span class="tok-cm">// Or output display-encoded sRGB directly for a 2D UI swatch</span>
+<span class="tok-kw">vec3</span> swatch = <span class="tok-fn">skinTone</span>(<span class="tok-num">0.06</span>, <span class="tok-num">0.70</span>, <span class="tok-num">0.03</span>);</code></pre>
+            </div>
+          </div>
+
+          <div class="usage-step">
+            <div class="usage-prose">
+              <h3 id="heading-js">4. JavaScript &amp; TypeScript</h3>
+              <p>
+                Import <code>hueman-js/hueman.js</code> directly in browsers, bundlers, Deno, Bun, or Node.js. Includes TypeScript declarations in <code>hueman.d.ts</code> and supports in-place <code>Float32Array</code> output buffers.
+              </p>
+            </div>
+
+            <div class="code-card">
+              <div class="code-header">
+                <span class="code-filename">hueman-js/hueman.js</span>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="code-js" aria-describedby="heading-js">
+                    <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                      <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>
+                    </svg>
+                    <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3.5 8.5l3 3 6-6.5"/>
+                    </svg>
+                    <span>Copy</span>
+                  </button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+              <pre id="code-js" role="region" aria-labelledby="heading-js" tabindex="0"><code><span class="tok-kw">import</span> { skinTone, skinToneLinearRgb } <span class="tok-kw">from</span> <span class="tok-str">"./hueman.js"</span>;
+
+<span class="tok-kw">const</span> [r, g, b] = <span class="tok-fn">skinTone</span>(<span class="tok-num">0.06</span>, <span class="tok-num">0.70</span>, <span class="tok-num">0.03</span>);
+
+<span class="tok-cm">// Reuse a preallocated Float32Array in tight loops</span>
+<span class="tok-kw">const</span> out = <span class="tok-kw">new</span> Float32Array(<span class="tok-num">3</span>);
+<span class="tok-fn">skinToneLinearRgb</span>(<span class="tok-num">0.06</span>, <span class="tok-num">0.70</span>, <span class="tok-num">0.03</span>, <span class="tok-num">0.0</span>, out);</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Hueman</strong> &middot; Based on Donner &amp; Jensen (EGSR 2006) &middot; Released under the
+        <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0 License</a>.
+      </p>
+      <p>
+        This is not an officially supported Google product.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

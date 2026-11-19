@@ -1,0 +1,17 @@
+{
+  "name": "hueman",
+  "version": "0.1.0",
+  "description": "Physically based human skin tone generator (Donner & Jensen 2006)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./hueman.js",
+  "module": "./hueman.js",
+  "types": "./hueman.d.ts",
+  "exports": {
+    ".": {
+      "types": "./hueman.d.ts",
+      "default": "./hueman.js"
+    }
+  },
+  "sideEffects": false
+}
