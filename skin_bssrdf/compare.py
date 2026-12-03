@@ -46,6 +46,8 @@ import numpy as np
 from .approx import (
     ApproxPreset,
     approx_skin_srgb,
+    physical_to_ch,
+    physical_to_cm,
 )
 from .multipole import (
     two_layer_spatial_profile,
@@ -450,7 +452,10 @@ def _figure7_exact_and_approx(presets: tuple[ApproxPreset, ...]) -> tuple[np.nda
         [compute_skin_patch_color(SkinParameters(Cm=cm, Bm=bm, Ch=ch)) for cm in FIG7_CMS] for ch, bm in FIG7_ROWS
     ])
     approx = {
-        p: np.array([[approx_skin_srgb(cm, bm, ch, preset=p, colorfulness=0.0) for cm in FIG7_CMS] for ch, bm in FIG7_ROWS])
+        p: np.array([
+            [approx_skin_srgb(float(physical_to_cm(cm)), bm, float(physical_to_ch(ch)), preset=p, colorfulness=0.0) for cm in FIG7_CMS]
+            for ch, bm in FIG7_ROWS
+        ])
         for p in presets
     }
     return exact, approx
@@ -710,33 +715,33 @@ def plot_sample_skin_tones_grid(
     """
     Render the README / website sample grid (`docs/skin_tones_grid.png`): 5 (bm, ch) rows x
     8 melanin columns of `skinTone(cm, bm, ch, colorfulness)` from the closed-form
-    approximation (the exact function shipped in the standalone hueman-* libraries). The
-    parameter ranges follow the NIST-calibrated model (measured subjects span Cm ~ 1-38%,
-    Ch ~ 1.4-12.5%).
+    approximation (the exact function shipped in the standalone hueman-* libraries). Inputs
+    are normalized in [0, 1] (remapped internally to physical melanin [0, 0.5] and hemoglobin
+    [0.001, 0.1], matching the NIST-calibrated range of Cm ~ 1-38%, Ch ~ 1.4-12.5%).
     """
-    cms = [0.01, 0.02, 0.04, 0.07, 0.12, 0.20, 0.32, 0.48]
+    cms = [0.02, 0.04, 0.08, 0.14, 0.24, 0.40, 0.64, 0.96]
     rows = [
-        (1.0, 0.015, "Pure eumelanin, low hemoglobin"),
-        (0.7, 0.030, "Cool/neutral melanin blend"),
-        (0.3, 0.040, "Warm melanin blend"),
-        (0.0, 0.050, "Pure pheomelanin, warm/reddish"),
-        (0.5, 0.100, "High hemoglobin (flushed)"),
+        (1.0, 0.15, "Pure eumelanin, low hemoglobin"),
+        (0.7, 0.30, "Cool/neutral melanin blend"),
+        (0.3, 0.40, "Warm melanin blend"),
+        (0.0, 0.50, "Pure pheomelanin, warm/reddish"),
+        (0.5, 1.00, "High hemoglobin (flushed)"),
     ]
     bg = "#f8f9fb"
     fig = plt.figure(figsize=(20.0, 10.32), dpi=100, facecolor=bg)
     fig.text(0.44, 0.95, f"Sample Skin Tones \u2014 skinTone(cm, bm, ch, colorfulness = {colorfulness:g})",
              ha="center", va="center", fontsize=21, fontweight="bold", color="#1b1f24")
-    fig.text(0.6, 0.895, "Epidermal Melanin Volume Fraction (cm)  \u2192",
+    fig.text(0.6, 0.895, "Epidermal Melanin (cm)  \u2192",
              ha="center", va="center", fontsize=16, fontweight="bold", color="#4a5263")
 
     x0, x_step, w = 0.228, 0.0943, 0.082
     y_top, y_step, h = 0.69, 0.1585, 0.135
     for c, cm in enumerate(cms):
-        fig.text(x0 + c * x_step + w / 2, 0.857, f"{cm:g}", ha="center", va="center",
+        fig.text(x0 + c * x_step + w / 2, 0.857, f"{cm:.2f}", ha="center", va="center",
                  fontsize=15, family="monospace", fontweight="bold", color="#1b1f24")
     for r, (bm, ch, desc) in enumerate(rows):
         y = y_top - r * y_step
-        fig.text(0.208, y + h * 0.66, f"bm = {bm:.1f},  ch = {ch:.3f}", ha="right", va="center",
+        fig.text(0.208, y + h * 0.66, f"bm = {bm:.1f},  ch = {ch:.2f}", ha="right", va="center",
                  fontsize=15, family="monospace", fontweight="bold", color="#1b1f24")
         fig.text(0.208, y + h * 0.37, desc, ha="right", va="center", fontsize=13, color="#4a5263")
         for c, cm in enumerate(cms):

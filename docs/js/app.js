@@ -17,16 +17,16 @@
 import { skinTone, skinToneLinearRgb } from './hueman.js';
 
 const RANGES = {
-  cm: { min: 0.001, max: 0.5, step: 0.001 },
+  cm: { min: 0.0, max: 1.0, step: 0.001 },
   bm: { min: 0.0, max: 1.0, step: 0.01 },
-  ch: { min: 0.001, max: 0.1, step: 0.001 },
+  ch: { min: 0.0, max: 1.0, step: 0.01 },
   colorfulness: { min: 0.0, max: 1.0, step: 0.01 },
 };
 
 const state = {
-  cm: 0.06,
+  cm: 0.12,
   bm: 0.7,
-  ch: 0.03,
+  ch: 0.3,
   // 2D display look (0 = physically accurate, 1 = full look for flat UI swatches)
   colorfulness: 1.0,
   plane: 'cm-ch',
@@ -114,17 +114,15 @@ function syncSliderControlProps(key) {
   input.style.setProperty('--control-value', String(val));
 
   if (key === 'cm') {
-    const pct = `${(val * 100).toFixed(1)}%`;
-    outputs.cm.textContent = `${val.toFixed(3)} (${pct})`;
-    input.setAttribute('aria-valuetext', `${val.toFixed(3)} (${pct} melanin)`);
+    outputs.cm.textContent = val.toFixed(3);
+    input.setAttribute('aria-valuetext', `${val.toFixed(3)} melanin`);
   } else if (key === 'bm') {
     outputs.bm.textContent = val.toFixed(2);
     const desc = val < 0.35 ? 'pheomelanin-rich' : val > 0.65 ? 'eumelanin-rich' : 'balanced blend';
     input.setAttribute('aria-valuetext', `${val.toFixed(2)} (${desc})`);
   } else if (key === 'ch') {
-    const pct = `${(val * 100).toFixed(1)}%`;
-    outputs.ch.textContent = `${val.toFixed(3)} (${pct})`;
-    input.setAttribute('aria-valuetext', `${val.toFixed(3)} (${pct} hemoglobin)`);
+    outputs.ch.textContent = val.toFixed(2);
+    input.setAttribute('aria-valuetext', `${val.toFixed(2)} hemoglobin`);
   } else if (key === 'colorfulness') {
     outputs.colorfulness.textContent = val.toFixed(2);
     const desc = val <= 0.0 ? 'physically accurate' : val >= 1.0 ? 'full 2D display look' : 'partial 2D display look';
@@ -150,7 +148,7 @@ function syncPresetPressedState() {
     const matches =
       Math.abs(Number(chip.dataset.cm) - state.cm) < 1e-4 &&
       Math.abs(Number(chip.dataset.bm) - state.bm) < 1e-3 &&
-      Math.abs(Number(chip.dataset.ch) - state.ch) < 1e-4;
+      Math.abs(Number(chip.dataset.ch) - state.ch) < 1e-3;
     chip.setAttribute('aria-pressed', matches ? 'true' : 'false');
   }
 }
@@ -339,7 +337,7 @@ function renderSphereCanvas(linR, linG, linB) {
   const sigma2 = 0.35 * 0.35;
 
   // Subtle subsurface red terminator wrap scaled by dermal blood vs melanin masking
-  const wrapStrength = 0.16 * (1 - 0.55 * Math.min(1, state.cm * 3));
+  const wrapStrength = 0.16 * (1 - 0.55 * Math.min(1, state.cm * 1.5));
 
   for (let py = 0; py < size; py++) {
     const dy = (py + 0.5 - cy) * invR;
@@ -413,7 +411,7 @@ function renderLiveCodeSnippet() {
 
   const cmStr = state.cm.toFixed(3);
   const bmStr = state.bm.toFixed(2);
-  const chStr = state.ch.toFixed(3);
+  const chStr = state.ch.toFixed(2);
   // colorfulness defaults to 1.0 in every implementation: only emit it when it differs
   const hasColorfulness = Math.abs(state.colorfulness - 1.0) > 1e-3;
   const colStr = state.colorfulness.toFixed(2);
@@ -650,9 +648,9 @@ sliceCanvas?.addEventListener('pointercancel', () => {
 // Static parameter sweep example canvases
 function renderExampleSweepCanvas(canvas) {
   const sweep = canvas.dataset.sweep;
-  const baseCm = Number(canvas.dataset.cm || '0.06');
+  const baseCm = Number(canvas.dataset.cm || '0.12');
   const baseBm = Number(canvas.dataset.bm || '0.7');
-  const baseCh = Number(canvas.dataset.ch || '0.03');
+  const baseCh = Number(canvas.dataset.ch || '0.3');
   const minV = Number(canvas.dataset.min);
   const maxV = Number(canvas.dataset.max);
 

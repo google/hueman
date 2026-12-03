@@ -67,9 +67,9 @@ inline float linearToSRGB(float c) noexcept {
 }  // namespace detail
 
 // Computes a human skin tone in linear sRGB.
-//   cm: Epidermal melanin volume fraction in [0.0, 0.5]
+//   cm: Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5])
 //   bm: Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin)
-//   ch: Dermal hemoglobin volume fraction in [0.001, 0.1]
+//   ch: Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1])
 //   colorfulness: 2D display look in [0.0, 1.0] (0.0 = physically accurate, 1.0 (default) = full look for flat 2D UI swatches: more colorful light tones, more lightness contrast)
 inline std::array<float, 3> skinToneLinearRgb(
     float cm,
@@ -77,10 +77,10 @@ inline std::array<float, 3> skinToneLinearRgb(
     float ch,
     float colorfulness = 1.0f
 ) noexcept {
-    const float sm = std::sqrt(std::max(cm, 0.0f));
-    const float sh = std::sqrt(std::max(ch, 0.0f));
+    const float sm = std::sqrt(std::min(std::max(cm, 0.0f), 1.0f) * 0.5f);
+    const float sh = std::sqrt(0.001f + std::min(std::max(ch, 0.0f), 1.0f) * 0.099f);
     const float u = (3.27279221f * sm) / (sm + 0.45f) - 1.0f;
-    const float v = 2.0f * bm - 1.0f;
+    const float v = 2.0f * std::min(std::max(bm, 0.0f), 1.0f) - 1.0f;
     const float w = (3.87332546f * sh) / (sh + 0.12f) - 1.80782920f;
     const float v2 = v * v, v3 = v2 * v, w2 = w * w;
     const float psi1 = v;
@@ -123,9 +123,9 @@ inline std::array<float, 3> skinToneLinearRgb(
 }
 
 // Computes a human skin tone in gamma-encoded sRGB [0.0, 1.0].
-//   cm: Epidermal melanin volume fraction in [0.0, 0.5]
+//   cm: Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5])
 //   bm: Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin)
-//   ch: Dermal hemoglobin volume fraction in [0.001, 0.1]
+//   ch: Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1])
 //   colorfulness: 2D display look in [0.0, 1.0] (0.0 = physically accurate, 1.0 (default) = full look for flat 2D UI swatches: more colorful light tones, more lightness contrast)
 inline std::array<float, 3> skinTone(
     float cm,

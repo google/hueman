@@ -16,10 +16,10 @@
 Fast closed-form runtime approximation of `compute_skin_patch_color`
 (Donner & Jensen 2006 two-layer spectral BSSRDF skin model).
 
-Maps the 3 physiological skin parameters:
-- `Cm` in [0.0, 0.5]: epidermal melanin volume fraction
+Maps the 3 normalized skin parameters in `[0.0, 1.0]`:
+- `Cm` in [0.0, 1.0]: epidermal melanin (remapped internally to volume fraction [0.0, 0.5])
 - `Bm` in [0.0, 1.0]: melanin blend (1.0 = eumelanin, 0.0 = pheomelanin)
-- `Ch` in [0.001, 0.1]: dermal hemoglobin volume fraction
+- `Ch` in [0.0, 1.0]: dermal hemoglobin (remapped internally to volume fraction [0.001, 0.1])
 
 directly to linear sRGB `(R_lin, G_lin, B_lin)` (and optionally gamma-encoded sRGB)
 under the standard default parameters (`optics_model="calibrated"` NIST-calibrated constants,
@@ -31,15 +31,17 @@ libraries) is applied afterwards; the polynomial itself approximates colorfulnes
 Mathematical Formulation
 ------------------------
 1. **Perceptual Coordinate Warp to `[-1, 1]^3` (Only 2 `sqrt` and 2 `div` ops)**:
-   Optical absorption in a scattering slab scales with `sqrt(mu_a / mu_s')` in diffusion
-   theory. Warping `Cm` and `Ch` via Padé-sqrt rational maps and normalizing to `[-1, 1]`
+   The normalized inputs `Cm` and `Ch` in `[0, 1]` are clamped and linearly remapped to their
+   physical volume fraction ranges `[0.0, 0.5]` and `[0.001, 0.1]`. Optical absorption in a
+   scattering slab scales with `sqrt(mu_a / mu_s')` in diffusion theory. Warping the physical
+   melanin and hemoglobin fractions via Padé-sqrt rational maps and normalizing to `[-1, 1]`
    eliminates boundary Runge phenomena and keeps all polynomial coefficients `< 1.0`
    (preventing catastrophic cancellation in `float32`):
 
-       sm = sqrt(max(Cm, 0.0))
-       sh = sqrt(max(Ch, 0.0))
+       sm = sqrt(clamp(Cm, 0.0, 1.0) * 0.5)
+       sh = sqrt(0.001 + clamp(Ch, 0.0, 1.0) * 0.099)
        u  = (U_SCALE * sm) / (sm + 0.45) - 1.0        # U_SCALE  = 3.2727922061357857
-       v  = 2.0 * Bm - 1.0
+       v  = 2.0 * clamp(Bm, 0.0, 1.0) - 1.0
        w  = (W_SCALE * sh) / (sh + 0.12) - W_OFFSET   # W_SCALE  = 3.8733254612612678
                                                       # W_OFFSET = 1.8078291963274777
    (`U_SCALE`, `W_SCALE`, `W_OFFSET` are computed below from the domain bounds.)
@@ -128,12 +130,23 @@ _APACHE_LICENSE_HEADER: tuple[str, ...] = (
     " */",
 )
 
-# Exact warp constants mapping Cm in [0.0, 0.5], Bm in [0.0, 1.0], Ch in [0.001, 0.1] to [-1, 1]^3
+# Physical volume fraction ranges corresponding to normalized [0.0, 1.0] inputs:
+#   cm in [0.0, 1.0] -> epidermal melanin volume fraction in [0.0, 0.5]
+#   ch in [0.0, 1.0] -> dermal hemoglobin volume fraction in [0.001, 0.1]
+CM_MIN: float = 0.0
+CM_MAX: float = 0.5
+CM_SPAN: float = CM_MAX - CM_MIN  # 0.5
+CH_MIN: float = 0.001
+CH_MAX: float = 0.1
+CH_SPAN: float = CH_MAX - CH_MIN  # 0.099
+
+# Exact warp constants mapping physical Cm in [CM_MIN, CM_MAX], Bm in [0.0, 1.0],
+# and physical Ch in [CH_MIN, CH_MAX] to [-1, 1]^3
 A_CM: float = 0.45
 A_CH: float = 0.12
-_U_RAW_MAX: float = math.sqrt(0.5) / (math.sqrt(0.5) + A_CM)
-_W_RAW_MIN: float = math.sqrt(0.001) / (math.sqrt(0.001) + A_CH)
-_W_RAW_MAX: float = math.sqrt(0.1) / (math.sqrt(0.1) + A_CH)
+_U_RAW_MAX: float = math.sqrt(CM_MAX) / (math.sqrt(CM_MAX) + A_CM)
+_W_RAW_MIN: float = math.sqrt(CH_MIN) / (math.sqrt(CH_MIN) + A_CH)
+_W_RAW_MAX: float = math.sqrt(CH_MAX) / (math.sqrt(CH_MAX) + A_CH)
 
 U_SCALE: float = 2.0 / _U_RAW_MAX                      # 3.2727922061357857
 W_SCALE: float = 2.0 / (_W_RAW_MAX - _W_RAW_MIN)       # 3.8733254612612678
@@ -288,20 +301,41 @@ _PRESET_TABLE: dict[str, tuple[np.ndarray, tuple[tuple[int, int], ...]]] = {
 }
 
 
+def cm_to_physical(cm: float | np.ndarray) -> np.ndarray:
+    """Remap normalized `cm` in `[0.0, 1.0]` to physical melanin volume fraction in `[0.0, 0.5]`."""
+    return CM_MIN + np.clip(np.asarray(cm, dtype=np.float64), 0.0, 1.0) * CM_SPAN
+
+
+def ch_to_physical(ch: float | np.ndarray) -> np.ndarray:
+    """Remap normalized `ch` in `[0.0, 1.0]` to physical hemoglobin volume fraction in `[0.001, 0.1]`."""
+    return CH_MIN + np.clip(np.asarray(ch, dtype=np.float64), 0.0, 1.0) * CH_SPAN
+
+
+def physical_to_cm(cm_phys: float | np.ndarray) -> np.ndarray:
+    """Map physical melanin volume fraction in `[0.0, 0.5]` to normalized `cm` in `[0.0, 1.0]`."""
+    return (np.asarray(cm_phys, dtype=np.float64) - CM_MIN) / CM_SPAN
+
+
+def physical_to_ch(ch_phys: float | np.ndarray) -> np.ndarray:
+    """Map physical hemoglobin volume fraction in `[0.001, 0.1]` to normalized `ch` in `[0.0, 1.0]`."""
+    return (np.asarray(ch_phys, dtype=np.float64) - CH_MIN) / CH_SPAN
+
+
 def warp_skin_coordinates(
     Cm: float | np.ndarray,
     Bm: float | np.ndarray,
     Ch: float | np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    Map `(Cm, Bm, Ch)` in `[0.0, 0.5] x [0.0, 1.0] x [0.001, 0.1]` to normalized
-    warped coordinates `(u, v, w)` in `[-1.0, 1.0]^3` using only `sqrt` and `div`.
+    Map normalized `(Cm, Bm, Ch)` in `[0.0, 1.0]^3` (internally remapped to physical
+    `[0.0, 0.5] x [0.0, 1.0] x [0.001, 0.1]`) to warped coordinates `(u, v, w)` in
+    `[-1.0, 1.0]^3` using only `sqrt` and `div`.
     """
-    cm_arr = np.maximum(np.asarray(Cm, dtype=np.float64), 0.0)
-    bm_arr = np.asarray(Bm, dtype=np.float64)
-    ch_arr = np.maximum(np.asarray(Ch, dtype=np.float64), 0.0)
-    sm = np.sqrt(cm_arr)
-    sh = np.sqrt(ch_arr)
+    cm_phys = cm_to_physical(Cm)
+    bm_arr = np.clip(np.asarray(Bm, dtype=np.float64), 0.0, 1.0)
+    ch_phys = ch_to_physical(Ch)
+    sm = np.sqrt(cm_phys)
+    sh = np.sqrt(ch_phys)
     u = (U_SCALE * sm) / (sm + A_CM) - 1.0
     v = 2.0 * bm_arr - 1.0
     w = (W_SCALE * sh) / (sh + A_CH) - W_OFFSET
@@ -318,6 +352,8 @@ def approx_skin_linear_rgb(
     """
     Evaluate the closed-form polynomial approximation for linear sRGB `(R_lin, G_lin, B_lin)`.
 
+    `Cm`, `Bm`, and `Ch` are normalized in `[0.0, 1.0]` (`Cm` and `Ch` are remapped internally
+    to physical epidermal melanin `[0.0, 0.5]` and dermal hemoglobin `[0.001, 0.1]`).
     `colorfulness` in [0, 1] applies the 2D display look (see `renderer.apply_colorfulness`):
     0 is physically accurate, 1 (default) is the full look for flat 2D UI swatches.
 
@@ -524,9 +560,9 @@ def generate_shader_code(
             f"// {meta_comment}",
             "//",
             "// Parameters:",
-            "//   cm: Epidermal melanin volume fraction in [0.0, 0.5]",
+            "//   cm: Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5])",
             "//   bm: Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin)",
-            "//   ch: Dermal hemoglobin volume fraction in [0.001, 0.1]",
+            "//   ch: Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1])",
             f"//   {colorfulness_doc}",
             "",
             "vec3 huemanApplyColorfulness(vec3 rgb, float c) {",
@@ -558,10 +594,10 @@ def generate_shader_code(
             "}",
             "",
             "vec3 skinToneLinearRgb(float cm, float bm, float ch, float colorfulness) {",
-            "    float sm = sqrt(max(cm, 0.0));",
-            "    float sh = sqrt(max(ch, 0.0));",
+            f"    float sm = sqrt(clamp(cm, 0.0, 1.0) * {CM_SPAN:.1f});",
+            f"    float sh = sqrt({CH_MIN:.3f} + clamp(ch, 0.0, 1.0) * {CH_SPAN:.3f});",
             f"    float u = ({U_SCALE:.8f} * sm) / (sm + {A_CM:.2f}) - 1.0;",
-            "    float v = 2.0 * bm - 1.0;",
+            "    float v = 2.0 * clamp(bm, 0.0, 1.0) - 1.0;",
             f"    float w = ({W_SCALE:.8f} * sh) / (sh + {A_CH:.2f}) - {W_OFFSET:.8f};",
             "    float v2 = v * v, v3 = v2 * v, w2 = w * w;",
         ]
@@ -685,9 +721,9 @@ def generate_shader_code(
             "/**",
             " * Computes a human skin tone in linear sRGB.",
             " *",
-            " * @param cm Epidermal melanin volume fraction in `[0.0, 0.5]`.",
+            " * @param cm Epidermal melanin in `[0.0, 1.0]` (remapped internally to volume fraction `[0.0, 0.5]`).",
             " * @param bm Melanin type blend in `[0.0, 1.0]` (`1.0` = eumelanin, `0.0` = pheomelanin).",
-            " * @param ch Dermal hemoglobin volume fraction in `[0.001, 0.1]`.",
+            " * @param ch Dermal hemoglobin in `[0.0, 1.0]` (remapped internally to volume fraction `[0.001, 0.1]`).",
             " * @param colorfulness 2D display look in `[0.0, 1.0]`: `0.0f` is physically accurate,",
             " *   `1.0f` (default) is the full look for flat 2D UI swatches.",
             " * @param out Optional 3-element destination array to avoid allocation.",
@@ -700,10 +736,10 @@ def generate_shader_code(
             "    colorfulness: Float = 1.0f,",
             "    out: FloatArray = FloatArray(3)",
             "): FloatArray {",
-            "    val sm = sqrt(max(cm, 0.0f))",
-            "    val sh = sqrt(max(ch, 0.0f))",
+            f"    val sm = sqrt(min(max(cm, 0.0f), 1.0f) * {CM_SPAN:.1f}f)",
+            f"    val sh = sqrt({CH_MIN:.3f}f + min(max(ch, 0.0f), 1.0f) * {CH_SPAN:.3f}f)",
             f"    val u = ({U_SCALE:.8f}f * sm) / (sm + {A_CM:.2f}f) - 1.0f",
-            "    val v = 2.0f * bm - 1.0f",
+            "    val v = 2.0f * min(max(bm, 0.0f), 1.0f) - 1.0f",
             f"    val w = ({W_SCALE:.8f}f * sh) / (sh + {A_CH:.2f}f) - {W_OFFSET:.8f}f",
             "    val v2 = v * v",
             "    val v3 = v2 * v",
@@ -757,9 +793,9 @@ def generate_shader_code(
             "/**",
             " * Computes a human skin tone in gamma-encoded sRGB `[0.0, 1.0]`.",
             " *",
-            " * @param cm Epidermal melanin volume fraction in `[0.0, 0.5]`.",
+            " * @param cm Epidermal melanin in `[0.0, 1.0]` (remapped internally to volume fraction `[0.0, 0.5]`).",
             " * @param bm Melanin type blend in `[0.0, 1.0]` (`1.0` = eumelanin, `0.0` = pheomelanin).",
-            " * @param ch Dermal hemoglobin volume fraction in `[0.001, 0.1]`.",
+            " * @param ch Dermal hemoglobin in `[0.0, 1.0]` (remapped internally to volume fraction `[0.001, 0.1]`).",
             " * @param colorfulness 2D display look in `[0.0, 1.0]`: `0.0f` is physically accurate,",
             " *   `1.0f` (default) is the full look for flat 2D UI swatches.",
             " * @param out Optional 3-element destination array to avoid allocation.",
@@ -811,19 +847,19 @@ def generate_shader_code(
             "/**",
             " * Computes a human skin tone in linear sRGB.",
             " *",
-            " * @param {number} cm Epidermal melanin volume fraction in [0.0, 0.5].",
+            " * @param {number} cm Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5]).",
             " * @param {number} bm Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin).",
-            " * @param {number} ch Dermal hemoglobin volume fraction in [0.001, 0.1].",
+            " * @param {number} ch Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1]).",
             " * @param {number} [colorfulness=1.0] 2D display look in [0.0, 1.0]: 0.0 is physically accurate,",
             " *   1.0 is the full look for flat 2D UI swatches.",
             " * @param {number[] | Float32Array} [out] Optional 3-element destination array.",
             " * @returns {number[] | Float32Array} Linear sRGB triplet `[r, g, b]`.",
             " */",
             "export function skinToneLinearRgb(cm, bm, ch, colorfulness = 1.0, out = [0.0, 0.0, 0.0]) {",
-            "    const sm = Math.sqrt(cm > 0.0 ? cm : 0.0);",
-            "    const sh = Math.sqrt(ch > 0.0 ? ch : 0.0);",
+            f"    const sm = Math.sqrt(Math.min(Math.max(cm, 0.0), 1.0) * {CM_SPAN:.1f});",
+            f"    const sh = Math.sqrt({CH_MIN:.3f} + Math.min(Math.max(ch, 0.0), 1.0) * {CH_SPAN:.3f});",
             f"    const u = ({U_SCALE:.8f} * sm) / (sm + {A_CM:.2f}) - 1.0;",
-            "    const v = 2.0 * bm - 1.0;",
+            "    const v = 2.0 * Math.min(Math.max(bm, 0.0), 1.0) - 1.0;",
             f"    const w = ({W_SCALE:.8f} * sh) / (sh + {A_CH:.2f}) - {W_OFFSET:.8f};",
             "    const v2 = v * v, v3 = v2 * v, w2 = w * w;",
         ])
@@ -871,9 +907,9 @@ def generate_shader_code(
             "/**",
             " * Computes a human skin tone in gamma-encoded sRGB `[0.0, 1.0]`.",
             " *",
-            " * @param {number} cm Epidermal melanin volume fraction in [0.0, 0.5].",
+            " * @param {number} cm Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5]).",
             " * @param {number} bm Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin).",
-            " * @param {number} ch Dermal hemoglobin volume fraction in [0.001, 0.1].",
+            " * @param {number} ch Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1]).",
             " * @param {number} [colorfulness=1.0] 2D display look in [0.0, 1.0]: 0.0 is physically accurate,",
             " *   1.0 is the full look for flat 2D UI swatches.",
             " * @param {number[] | Float32Array} [out] Optional 3-element destination array.",
@@ -922,9 +958,9 @@ def generate_shader_code(
         "}  // namespace detail",
         "",
         "// Computes a human skin tone in linear sRGB.",
-        "//   cm: Epidermal melanin volume fraction in [0.0, 0.5]",
+        "//   cm: Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5])",
         "//   bm: Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin)",
-        "//   ch: Dermal hemoglobin volume fraction in [0.001, 0.1]",
+        "//   ch: Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1])",
         f"//   {colorfulness_doc}",
         "inline std::array<float, 3> skinToneLinearRgb(",
         "    float cm,",
@@ -932,10 +968,10 @@ def generate_shader_code(
         "    float ch,",
         "    float colorfulness = 1.0f",
         ") noexcept {",
-        "    const float sm = std::sqrt(std::max(cm, 0.0f));",
-        "    const float sh = std::sqrt(std::max(ch, 0.0f));",
+        f"    const float sm = std::sqrt(std::min(std::max(cm, 0.0f), 1.0f) * {CM_SPAN:.1f}f);",
+        f"    const float sh = std::sqrt({CH_MIN:.3f}f + std::min(std::max(ch, 0.0f), 1.0f) * {CH_SPAN:.3f}f);",
         f"    const float u = ({U_SCALE:.8f}f * sm) / (sm + {A_CM:.2f}f) - 1.0f;",
-        "    const float v = 2.0f * bm - 1.0f;",
+        "    const float v = 2.0f * std::min(std::max(bm, 0.0f), 1.0f) - 1.0f;",
         f"    const float w = ({W_SCALE:.8f}f * sh) / (sh + {A_CH:.2f}f) - {W_OFFSET:.8f}f;",
         "    const float v2 = v * v, v3 = v2 * v, w2 = w * w;",
     ]
@@ -978,9 +1014,9 @@ def generate_shader_code(
         "}",
         "",
         "// Computes a human skin tone in gamma-encoded sRGB [0.0, 1.0].",
-        "//   cm: Epidermal melanin volume fraction in [0.0, 0.5]",
+        "//   cm: Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5])",
         "//   bm: Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin)",
-        "//   ch: Dermal hemoglobin volume fraction in [0.001, 0.1]",
+        "//   ch: Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1])",
         f"//   {colorfulness_doc}",
         "inline std::array<float, 3> skinTone(",
         "    float cm,",
@@ -1035,9 +1071,9 @@ def _generate_js_dts() -> str:
         "/**",
         " * Computes a human skin tone in linear sRGB.",
         " *",
-        " * @param cm Epidermal melanin volume fraction in [0.0, 0.5].",
+        " * @param cm Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5]).",
         " * @param bm Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin).",
-        " * @param ch Dermal hemoglobin volume fraction in [0.001, 0.1].",
+        " * @param ch Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1]).",
         " * @param colorfulness 2D display look in [0.0, 1.0] (0.0 = physically accurate; default: 1.0 = full look).",
         " * @param out Optional 3-element destination array or Float32Array.",
         " * @returns Linear sRGB triplet `[r, g, b]`.",
@@ -1053,9 +1089,9 @@ def _generate_js_dts() -> str:
         "/**",
         " * Computes a human skin tone in gamma-encoded sRGB `[0.0, 1.0]`.",
         " *",
-        " * @param cm Epidermal melanin volume fraction in [0.0, 0.5].",
+        " * @param cm Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5]).",
         " * @param bm Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin).",
-        " * @param ch Dermal hemoglobin volume fraction in [0.001, 0.1].",
+        " * @param ch Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1]).",
         " * @param colorfulness 2D display look in [0.0, 1.0] (0.0 = physically accurate; default: 1.0 = full look).",
         " * @param out Optional 3-element destination array or Float32Array.",
         " * @returns Gamma-encoded sRGB triplet `[r, g, b]`.",
@@ -1140,9 +1176,11 @@ def compute_exact_linear_rgb_grid(
 ) -> np.ndarray:
     """
     Vectorized exact `float64` evaluation of linear sRGB `(R_lin, G_lin, B_lin)` on a
-    3D product grid `(len(cm_vals), len(bm_vals), len(ch_vals), 3)`: the linear (not
-    gamma-encoded) color of `renderer.compute_skin_patch_spectrum` with default parameters,
-    clipped to [0, 1] (colorfulness 0). This is the target fitted by the polynomial.
+    3D product grid `(len(cm_vals), len(bm_vals), len(ch_vals), 3)` of physical volume
+    fractions (`cm_vals` in `[0.0, 0.5]`, `bm_vals` in `[0.0, 1.0]`, `ch_vals` in `[0.001, 0.1]`):
+    the linear (not gamma-encoded) color of `renderer.compute_skin_patch_spectrum` with
+    default parameters, clipped to [0, 1] (colorfulness 0). This is the target fitted by
+    the polynomial.
     """
     if boundary_mode not in ("matched", "symmetric_matched"):
         raise ValueError(f"Unknown boundary_mode: {boundary_mode!r}")

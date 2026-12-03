@@ -29,12 +29,12 @@ Every implementation exposes two functions:
 
 ### Skin Parameters
 
-- **`cm` — Epidermal melanin (`0.0` to `0.5`):**
-  Controls overall skin lightness and darkness via the volume fraction of melanin in the epidermis. With the calibrated model, measured skin spans roughly `0.01` (very fair) to `0.4` (dark): `0.01`–`0.03` produce fair skin, `0.04`–`0.12` light-tan, olive, and medium-brown tones, and `0.15`–`0.50` deep brown to very dark tones. Values below `0.01` extrapolate beyond the measured data.
+- **`cm` — Epidermal melanin (`0.0` to `1.0`):**
+  Controls overall skin lightness and darkness (remapped internally to an epidermal melanin volume fraction in `[0.0, 0.5]`). With the calibrated model, measured skin spans roughly `0.02` (very fair) to `0.8` (dark): `0.02`–`0.06` produce fair skin, `0.08`–`0.24` light-tan, olive, and medium-brown tones, and `0.30`–`1.0` deep brown to very dark tones. Values below `0.02` extrapolate beyond the measured data.
 - **`bm` — Melanin type blend (`0.0` to `1.0`):**
   Blends between the two types of human melanin: **pheomelanin** (`0.0`, a warm reddish-yellow pigment) and **eumelanin** (`1.0`, a neutral/cool brown-black pigment). Lower values shift the undertone toward warm golden, peach, or amber hues; higher values shift toward cooler, more neutral browns.
-- **`ch` — Dermal hemoglobin (`0.001` to `0.1`):**
-  Controls pink/red blood undertones via the volume fraction of hemoglobin in the dermis. Measured skin spans roughly `0.015`–`0.12`: low values (`0.015`–`0.025`) yield pale or low-redness tones, typical resting skin sits around `0.025`–`0.05`, and higher values (`0.06`–`0.10`) produce rosy, flushed, or highly vascularized areas (such as cheeks, ears, nose, or fingertips). The visual effect of hemoglobin is strongest at low-to-moderate melanin levels and becomes progressively masked as epidermal melanin increases.
+- **`ch` — Dermal hemoglobin (`0.0` to `1.0`):**
+  Controls pink/red blood undertones (remapped internally to a dermal hemoglobin volume fraction in `[0.001, 0.1]`). Low values (`0.14`–`0.24`) yield pale or low-redness tones, typical resting skin sits around `0.24`–`0.50`, and higher values (`0.60`–`1.0`) produce rosy, flushed, or highly vascularized areas (such as cheeks, ears, nose, or fingertips). The visual effect of hemoglobin is strongest at low-to-moderate melanin levels and becomes progressively masked as epidermal melanin increases.
 - **`colorfulness` — 2D display look (optional, `0.0` to `1.0`, default `1.0`):**
   The default `1.0` is tuned for flat 2D UI uses such as avatars, color pickers, or icons: real skin colors are fairly muted and span a narrow lightness range, so light tones gain chroma and a slightly warmer, pinker hue, dark tones keep their chroma, and the lightness range is expanded with extra contrast at the dark end. Pass `0.0` for the physically accurate color: the skin's actual reflectance under D65 (a perfect white reflector maps to sRGB white), e.g. as an albedo for physically based rendering. Intermediate values blend between the two.
 - **`out` — Destination buffer (optional, Kotlin & JavaScript only):**
@@ -46,16 +46,16 @@ Every implementation exposes two functions:
 ```cpp
 #include "hueman.hpp"
 
-auto srgb   = hueman::skinTone(0.04f, 0.7f, 0.03f);                 // 2D display look (default)
-auto exact  = hueman::skinTone(0.04f, 0.7f, 0.03f, 0.0f);           // physically accurate
-auto albedo = hueman::skinToneLinearRgb(0.04f, 0.7f, 0.03f, 0.0f);  // linear, physically accurate
+auto srgb   = hueman::skinTone(0.08f, 0.7f, 0.3f);                 // 2D display look (default)
+auto exact  = hueman::skinTone(0.08f, 0.7f, 0.3f, 0.0f);           // physically accurate
+auto albedo = hueman::skinToneLinearRgb(0.08f, 0.7f, 0.3f, 0.0f);  // linear, physically accurate
 ```
 
 **GLSL**
 ```glsl
-vec3 srgb   = skinTone(0.04, 0.7, 0.03);                // 2D display look (default)
-vec3 exact  = skinTone(0.04, 0.7, 0.03, 0.0);           // physically accurate
-vec3 albedo = skinToneLinearRgb(0.04, 0.7, 0.03, 0.0);  // linear, physically accurate
+vec3 srgb   = skinTone(0.08, 0.7, 0.3);                // 2D display look (default)
+vec3 exact  = skinTone(0.08, 0.7, 0.3, 0.0);           // physically accurate
+vec3 albedo = skinToneLinearRgb(0.08, 0.7, 0.3, 0.0);  // linear, physically accurate
 ```
 
 **Kotlin**
@@ -63,18 +63,18 @@ vec3 albedo = skinToneLinearRgb(0.04, 0.7, 0.03, 0.0);  // linear, physically ac
 import com.google.android.hueman.skinTone
 import com.google.android.hueman.skinToneLinearRgb
 
-val srgb   = skinTone(cm = 0.04f, bm = 0.7f, ch = 0.03f)                                // 2D display look (default)
-val exact  = skinTone(cm = 0.04f, bm = 0.7f, ch = 0.03f, colorfulness = 0.0f)           // physically accurate
-val albedo = skinToneLinearRgb(cm = 0.04f, bm = 0.7f, ch = 0.03f, colorfulness = 0.0f)  // linear, physically accurate
+val srgb   = skinTone(cm = 0.08f, bm = 0.7f, ch = 0.3f)                                // 2D display look (default)
+val exact  = skinTone(cm = 0.08f, bm = 0.7f, ch = 0.3f, colorfulness = 0.0f)           // physically accurate
+val albedo = skinToneLinearRgb(cm = 0.08f, bm = 0.7f, ch = 0.3f, colorfulness = 0.0f)  // linear, physically accurate
 ```
 
 **JavaScript**
 ```js
 import { skinTone, skinToneLinearRgb } from "./hueman.js";
 
-const srgb   = skinTone(0.04, 0.7, 0.03);                // 2D display look (default)
-const exact  = skinTone(0.04, 0.7, 0.03, 0.0);           // physically accurate
-const albedo = skinToneLinearRgb(0.04, 0.7, 0.03, 0.0);  // linear, physically accurate
+const srgb   = skinTone(0.08, 0.7, 0.3);                // 2D display look (default)
+const exact  = skinTone(0.08, 0.7, 0.3, 0.0);           // physically accurate
+const albedo = skinToneLinearRgb(0.08, 0.7, 0.3, 0.0);  // linear, physically accurate
 ```
 
 ---
@@ -122,7 +122,7 @@ python main.py generate --language kotlin
 - **Benchmark & Validate Approximations (`approx`):** Benchmark runtime speed/accuracy, evaluate individual parameter points against the exact spectral model, refit coefficients (`--fit`), or validate across all 16.78M points of a $256^3$ grid (`--validate-full`):
   ```bash
   python main.py approx
-  python main.py approx --cm 0.03 --bm 0.75 --ch 0.03
+  python main.py approx --cm 0.06 --bm 0.75 --ch 0.3
   ```
 - **Paper Validation Figures (`compare`):** Reproduce the paper's parameter sweeps (with the paper's own constants), validate the calibrated model against the NIST measured spectra, and plot approximation error grids in `output/`:
   ```bash

@@ -85,9 +85,9 @@ private fun applyColorfulness(out: FloatArray, colorfulness: Float) {
 /**
  * Computes a human skin tone in linear sRGB.
  *
- * @param cm Epidermal melanin volume fraction in `[0.0, 0.5]`.
+ * @param cm Epidermal melanin in `[0.0, 1.0]` (remapped internally to volume fraction `[0.0, 0.5]`).
  * @param bm Melanin type blend in `[0.0, 1.0]` (`1.0` = eumelanin, `0.0` = pheomelanin).
- * @param ch Dermal hemoglobin volume fraction in `[0.001, 0.1]`.
+ * @param ch Dermal hemoglobin in `[0.0, 1.0]` (remapped internally to volume fraction `[0.001, 0.1]`).
  * @param colorfulness 2D display look in `[0.0, 1.0]`: `0.0f` is physically accurate,
  *   `1.0f` (default) is the full look for flat 2D UI swatches.
  * @param out Optional 3-element destination array to avoid allocation.
@@ -100,10 +100,10 @@ fun skinToneLinearRgb(
     colorfulness: Float = 1.0f,
     out: FloatArray = FloatArray(3)
 ): FloatArray {
-    val sm = sqrt(max(cm, 0.0f))
-    val sh = sqrt(max(ch, 0.0f))
+    val sm = sqrt(min(max(cm, 0.0f), 1.0f) * 0.5f)
+    val sh = sqrt(0.001f + min(max(ch, 0.0f), 1.0f) * 0.099f)
     val u = (3.27279221f * sm) / (sm + 0.45f) - 1.0f
-    val v = 2.0f * bm - 1.0f
+    val v = 2.0f * min(max(bm, 0.0f), 1.0f) - 1.0f
     val w = (3.87332546f * sh) / (sh + 0.12f) - 1.80782920f
     val v2 = v * v
     val v3 = v2 * v
@@ -153,9 +153,9 @@ fun skinToneLinearRgb(
 /**
  * Computes a human skin tone in gamma-encoded sRGB `[0.0, 1.0]`.
  *
- * @param cm Epidermal melanin volume fraction in `[0.0, 0.5]`.
+ * @param cm Epidermal melanin in `[0.0, 1.0]` (remapped internally to volume fraction `[0.0, 0.5]`).
  * @param bm Melanin type blend in `[0.0, 1.0]` (`1.0` = eumelanin, `0.0` = pheomelanin).
- * @param ch Dermal hemoglobin volume fraction in `[0.001, 0.1]`.
+ * @param ch Dermal hemoglobin in `[0.0, 1.0]` (remapped internally to volume fraction `[0.001, 0.1]`).
  * @param colorfulness 2D display look in `[0.0, 1.0]`: `0.0f` is physically accurate,
  *   `1.0f` (default) is the full look for flat 2D UI swatches.
  * @param out Optional 3-element destination array to avoid allocation.

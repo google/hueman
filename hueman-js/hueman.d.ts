@@ -17,9 +17,9 @@
 /**
  * Computes a human skin tone in linear sRGB.
  *
- * @param cm Epidermal melanin volume fraction in [0.0, 0.5].
+ * @param cm Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5]).
  * @param bm Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin).
- * @param ch Dermal hemoglobin volume fraction in [0.001, 0.1].
+ * @param ch Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1]).
  * @param colorfulness 2D display look in [0.0, 1.0] (0.0 = physically accurate; default: 1.0 = full look).
  * @param out Optional 3-element destination array or Float32Array.
  * @returns Linear sRGB triplet `[r, g, b]`.
@@ -35,9 +35,9 @@ export function skinToneLinearRgb<T extends number[] | Float32Array = [number, n
 /**
  * Computes a human skin tone in gamma-encoded sRGB `[0.0, 1.0]`.
  *
- * @param cm Epidermal melanin volume fraction in [0.0, 0.5].
+ * @param cm Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5]).
  * @param bm Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin).
- * @param ch Dermal hemoglobin volume fraction in [0.001, 0.1].
+ * @param ch Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1]).
  * @param colorfulness 2D display look in [0.0, 1.0] (0.0 = physically accurate; default: 1.0 = full look).
  * @param out Optional 3-element destination array or Float32Array.
  * @returns Gamma-encoded sRGB triplet `[r, g, b]`.

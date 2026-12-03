@@ -103,35 +103,35 @@
           <div class="presets-bar" role="group" aria-label="Skin tone presets">
             <span class="presets-label">Presets</span>
             <div class="presets-list">
-              <button type="button" class="preset-chip" data-cm="0.012" data-bm="0.75" data-ch="0.020" aria-pressed="false">
+              <button type="button" class="preset-chip" data-cm="0.024" data-bm="0.75" data-ch="0.19" aria-pressed="false">
                 <span class="color-swatch" aria-hidden="true"></span>
                 Fair Cool
               </button>
-              <button type="button" class="preset-chip" data-cm="0.018" data-bm="0.35" data-ch="0.060" aria-pressed="false">
+              <button type="button" class="preset-chip" data-cm="0.036" data-bm="0.35" data-ch="0.60" aria-pressed="false">
                 <span class="color-swatch" aria-hidden="true"></span>
                 Light Rosy
               </button>
-              <button type="button" class="preset-chip" data-cm="0.060" data-bm="0.70" data-ch="0.030" aria-pressed="true">
+              <button type="button" class="preset-chip" data-cm="0.120" data-bm="0.70" data-ch="0.30" aria-pressed="true">
                 <span class="color-swatch" aria-hidden="true"></span>
                 Warm Olive
               </button>
-              <button type="button" class="preset-chip" data-cm="0.090" data-bm="0.18" data-ch="0.035" aria-pressed="false">
+              <button type="button" class="preset-chip" data-cm="0.180" data-bm="0.18" data-ch="0.34" aria-pressed="false">
                 <span class="color-swatch" aria-hidden="true"></span>
                 Golden Tan
               </button>
-              <button type="button" class="preset-chip" data-cm="0.160" data-bm="0.55" data-ch="0.035" aria-pressed="false">
+              <button type="button" class="preset-chip" data-cm="0.320" data-bm="0.55" data-ch="0.34" aria-pressed="false">
                 <span class="color-swatch" aria-hidden="true"></span>
                 Medium Brown
               </button>
-              <button type="button" class="preset-chip" data-cm="0.280" data-bm="0.70" data-ch="0.040" aria-pressed="false">
+              <button type="button" class="preset-chip" data-cm="0.560" data-bm="0.70" data-ch="0.39" aria-pressed="false">
                 <span class="color-swatch" aria-hidden="true"></span>
                 Rich Umber
               </button>
-              <button type="button" class="preset-chip" data-cm="0.450" data-bm="0.85" data-ch="0.050" aria-pressed="false">
+              <button type="button" class="preset-chip" data-cm="0.900" data-bm="0.85" data-ch="0.50" aria-pressed="false">
                 <span class="color-swatch" aria-hidden="true"></span>
                 Deep Ebony
               </button>
-              <button type="button" class="preset-chip" data-cm="0.020" data-bm="0.45" data-ch="0.100" aria-pressed="false">
+              <button type="button" class="preset-chip" data-cm="0.040" data-bm="0.45" data-ch="1.00" aria-pressed="false">
                 <span class="color-swatch" aria-hidden="true"></span>
                 Flushed
               </button>
@@ -146,10 +146,10 @@
                     <label class="control-label" for="slider-cm">Epidermal melanin (<code>cm</code>)</label>
                     <span class="control-hint"> &middot; Lightness to deep dark</span>
                   </div>
-                  <output id="val-cm" class="slider-output" for="slider-cm">0.060 (6.0%)</output>
+                  <output id="val-cm" class="slider-output" for="slider-cm">0.120</output>
                 </div>
                 <canvas id="strip-cm" class="slider-strip" aria-hidden="true"></canvas>
-                <input type="range" id="slider-cm" min="0.001" max="0.500" step="0.001" value="0.060">
+                <input type="range" id="slider-cm" min="0.000" max="1.000" step="0.001" value="0.120">
               </div>
 
               <div class="slider-field">
@@ -170,10 +170,10 @@
                     <label class="control-label" for="slider-ch">Dermal hemoglobin (<code>ch</code>)</label>
                     <span class="control-hint"> &middot; Vascular pink/red undertone</span>
                   </div>
-                  <output id="val-ch" class="slider-output" for="slider-ch">0.030 (3.0%)</output>
+                  <output id="val-ch" class="slider-output" for="slider-ch">0.30</output>
                 </div>
                 <canvas id="strip-ch" class="slider-strip" aria-hidden="true"></canvas>
-                <input type="range" id="slider-ch" min="0.001" max="0.100" step="0.001" value="0.030">
+                <input type="range" id="slider-ch" min="0.00" max="1.00" step="0.01" value="0.30">
               </div>
 
               <div class="slider-field">
@@ -227,13 +227,13 @@
                   <span class="stage-title">Skin tone preview</span>
                   <span class="midpoint-readout">
                     <span id="preview-swatch-dot" class="color-swatch" aria-hidden="true"></span>
-                    <code id="preview-hex-code">#A9785B</code>
+                    <code id="preview-hex-code">#BE8D73</code>
                   </span>
                 </figcaption>
                 <div class="preview-split">
                   <div id="swatch-flat" class="flat-swatch-card">
-                    <span id="swatch-hex-overlay" class="swatch-overlay-label">#A9785B</span>
-                    <span id="swatch-sub-overlay" class="swatch-overlay-sub">sRGB (169, 120, 91)</span>
+                    <span id="swatch-hex-overlay" class="swatch-overlay-label">#BE8D73</span>
+                    <span id="swatch-sub-overlay" class="swatch-overlay-sub">sRGB (190, 141, 115)</span>
                   </div>
                   <div class="sphere-wrap">
                     <canvas
@@ -253,7 +253,7 @@
             <div class="readout-card">
               <div class="readout-info">
                 <span id="lbl-readout-hex" class="readout-title">sRGB Hex</span>
-                <span id="readout-hex" class="readout-value">#A9785B</span>
+                <span id="readout-hex" class="readout-value">#BE8D73</span>
               </div>
               <span class="copy">
                 <button type="button" class="copy-button" command="--copy" commandfor="readout-hex" aria-describedby="lbl-readout-hex">
@@ -273,7 +273,7 @@
             <div class="readout-card">
               <div class="readout-info">
                 <span id="lbl-readout-rgb" class="readout-title">sRGB (8-bit)</span>
-                <span id="readout-rgb" class="readout-value">rgb(169, 120, 91)</span>
+                <span id="readout-rgb" class="readout-value">rgb(190, 141, 115)</span>
               </div>
               <span class="copy">
                 <button type="button" class="copy-button" command="--copy" commandfor="readout-rgb" aria-describedby="lbl-readout-rgb">
@@ -293,7 +293,7 @@
             <div class="readout-card">
               <div class="readout-info">
                 <span id="lbl-readout-lin" class="readout-title">Linear RGB</span>
-                <span id="readout-linear" class="readout-value">0.3959, 0.1878, 0.1046</span>
+                <span id="readout-linear" class="readout-value">0.5165, 0.2653, 0.1721</span>
               </div>
               <span class="copy">
                 <button type="button" class="copy-button" command="--copy" commandfor="readout-linear" aria-describedby="lbl-readout-lin">
@@ -372,14 +372,14 @@
             <div class="example-header">
               <div>
                 <h3 id="ex-melanin">Epidermal melanin sweep</h3>
-                <p class="example-meta"><code>cm: 0.01 &rarr; 0.48</code> &middot; <code>bm = 0.70, ch = 0.030</code></p>
+                <p class="example-meta"><code>cm: 0.02 &rarr; 0.96</code> &middot; <code>bm = 0.70, ch = 0.30</code></p>
               </div>
               <button
                 type="button"
                 class="inspect-button"
-                data-load-cm="0.060"
+                data-load-cm="0.120"
                 data-load-bm="0.70"
-                data-load-ch="0.030"
+                data-load-ch="0.30"
                 data-load-plane="cm-ch"
                 aria-describedby="ex-melanin"
               >Inspect</button>
@@ -387,13 +387,12 @@
             <canvas
               class="gradient-canvas example-canvas"
               data-sweep="cm"
-              data-min="0.01"
-              data-max="0.48"
+              data-min="0.02"
+              data-max="0.96"
               data-bm="0.70"
-              data-ch="0.030"
-             
+              data-ch="0.30"
               role="img"
-              aria-label="Melanin volume fraction sweep from 0.01 to 0.48"
+              aria-label="Epidermal melanin sweep from 0.02 to 0.96"
             ></canvas>
             <p class="example-note">
               Increasing epidermal melanin attenuates light nonlinearly across wavelengths, transitioning smoothly from fair to deep brown tones.
@@ -404,14 +403,14 @@
             <div class="example-header">
               <div>
                 <h3 id="ex-blend-light">Melanin blend (medium skin)</h3>
-                <p class="example-meta"><code>bm: 0.0 &rarr; 1.0</code> &middot; <code>cm = 0.09, ch = 0.035</code></p>
+                <p class="example-meta"><code>bm: 0.0 &rarr; 1.0</code> &middot; <code>cm = 0.18, ch = 0.34</code></p>
               </div>
               <button
                 type="button"
                 class="inspect-button"
-                data-load-cm="0.090"
+                data-load-cm="0.180"
                 data-load-bm="0.20"
-                data-load-ch="0.035"
+                data-load-ch="0.34"
                 data-load-plane="cm-bm"
                 aria-describedby="ex-blend-light"
               >Inspect</button>
@@ -421,11 +420,10 @@
               data-sweep="bm"
               data-min="0.0"
               data-max="1.0"
-              data-cm="0.09"
-              data-ch="0.035"
-             
+              data-cm="0.18"
+              data-ch="0.34"
               role="img"
-              aria-label="Melanin blend sweep from pheomelanin to eumelanin at cm 0.09"
+              aria-label="Melanin blend sweep from pheomelanin to eumelanin at cm 0.18"
             ></canvas>
             <p class="example-note">
               Pheomelanin (<code>bm = 0</code>) absorbs strongly in blue/green while transmitting red, producing warm golden-amber undertones compared to cooler eumelanin (<code>bm = 1</code>).
@@ -436,14 +434,14 @@
             <div class="example-header">
               <div>
                 <h3 id="ex-blend-dark">Melanin blend (deep skin)</h3>
-                <p class="example-meta"><code>bm: 0.0 &rarr; 1.0</code> &middot; <code>cm = 0.35, ch = 0.040</code></p>
+                <p class="example-meta"><code>bm: 0.0 &rarr; 1.0</code> &middot; <code>cm = 0.70, ch = 0.39</code></p>
               </div>
               <button
                 type="button"
                 class="inspect-button"
-                data-load-cm="0.350"
+                data-load-cm="0.700"
                 data-load-bm="0.30"
-                data-load-ch="0.040"
+                data-load-ch="0.39"
                 data-load-plane="cm-bm"
                 aria-describedby="ex-blend-dark"
               >Inspect</button>
@@ -453,11 +451,10 @@
               data-sweep="bm"
               data-min="0.0"
               data-max="1.0"
-              data-cm="0.35"
-              data-ch="0.040"
-             
+              data-cm="0.70"
+              data-ch="0.39"
               role="img"
-              aria-label="Melanin blend sweep on deep skin at cm 0.35"
+              aria-label="Melanin blend sweep on deep skin at cm 0.70"
             ></canvas>
             <p class="example-note">
               At high melanin concentrations, shifting <code>bm</code> separates warm reddish-chestnut dark tones from cool espresso undertones.
@@ -468,14 +465,14 @@
             <div class="example-header">
               <div>
                 <h3 id="ex-hb-light">Dermal hemoglobin (fair skin)</h3>
-                <p class="example-meta"><code>ch: 0.01 &rarr; 0.10</code> &middot; <code>cm = 0.015, bm = 0.50</code></p>
+                <p class="example-meta"><code>ch: 0.0 &rarr; 1.0</code> &middot; <code>cm = 0.03, bm = 0.50</code></p>
               </div>
               <button
                 type="button"
                 class="inspect-button"
-                data-load-cm="0.015"
+                data-load-cm="0.030"
                 data-load-bm="0.50"
-                data-load-ch="0.050"
+                data-load-ch="0.50"
                 data-load-plane="cm-ch"
                 aria-describedby="ex-hb-light"
               >Inspect</button>
@@ -483,13 +480,12 @@
             <canvas
               class="gradient-canvas example-canvas"
               data-sweep="ch"
-              data-min="0.01"
-              data-max="0.10"
-              data-cm="0.015"
+              data-min="0.0"
+              data-max="1.0"
+              data-cm="0.03"
               data-bm="0.50"
-             
               role="img"
-              aria-label="Hemoglobin sweep from 0.01 to 0.10 on fair skin"
+              aria-label="Hemoglobin sweep from 0.0 to 1.0 on fair skin"
             ></canvas>
             <p class="example-note">
               Oxy-hemoglobin's characteristic green/yellow absorption bands (542&nbsp;nm &amp; 576&nbsp;nm) drive rosy and flushed redness in lightly pigmented skin.
@@ -500,14 +496,14 @@
             <div class="example-header">
               <div>
                 <h3 id="ex-hb-dark">Epidermal masking of blood</h3>
-                <p class="example-meta"><code>ch: 0.01 &rarr; 0.10</code> &middot; <code>cm = 0.28, bm = 0.70</code></p>
+                <p class="example-meta"><code>ch: 0.0 &rarr; 1.0</code> &middot; <code>cm = 0.56, bm = 0.70</code></p>
               </div>
               <button
                 type="button"
                 class="inspect-button"
-                data-load-cm="0.280"
+                data-load-cm="0.560"
                 data-load-bm="0.70"
-                data-load-ch="0.060"
+                data-load-ch="0.60"
                 data-load-plane="cm-ch"
                 aria-describedby="ex-hb-dark"
               >Inspect</button>
@@ -515,13 +511,12 @@
             <canvas
               class="gradient-canvas example-canvas"
               data-sweep="ch"
-              data-min="0.01"
-              data-max="0.10"
-              data-cm="0.28"
+              data-min="0.0"
+              data-max="1.0"
+              data-cm="0.56"
               data-bm="0.70"
-             
               role="img"
-              aria-label="Hemoglobin sweep from 0.01 to 0.10 on deep brown skin"
+              aria-label="Hemoglobin sweep from 0.0 to 1.0 on deep brown skin"
             ></canvas>
             <p class="example-note">
               Because light must traverse the epidermis twice to reach dermal blood and exit, high epidermal melanin naturally attenuates surface flushing.
@@ -532,14 +527,14 @@
             <div class="example-header">
               <div>
                 <h3 id="ex-colorfulness">Display colorfulness</h3>
-                <p class="example-meta"><code>colorfulness: 0 &rarr; 1</code> &middot; <code>cm = 0.06, bm = 0.35</code></p>
+                <p class="example-meta"><code>colorfulness: 0 &rarr; 1</code> &middot; <code>cm = 0.12, bm = 0.35</code></p>
               </div>
               <button
                 type="button"
                 class="inspect-button"
-                data-load-cm="0.060"
+                data-load-cm="0.120"
                 data-load-bm="0.35"
-                data-load-ch="0.035"
+                data-load-ch="0.34"
                 data-load-plane="bm-ch"
                 aria-describedby="ex-colorfulness"
               >Inspect</button>
@@ -549,9 +544,9 @@
               data-sweep="colorfulness"
               data-min="0.0"
               data-max="1.0"
-              data-cm="0.06"
+              data-cm="0.12"
               data-bm="0.35"
-              data-ch="0.035"
+              data-ch="0.34"
               role="img"
               aria-label="Display colorfulness sweep from physically accurate to the full 2D look"
             ></canvas>
@@ -602,11 +597,11 @@
 <span class="tok-kw">import</span> com.google.android.hueman.skinToneLinearRgb
 
 <span class="tok-cm">// Display-ready gamma-encoded sRGB [0.0f, 1.0f] (default: full 2D display look)</span>
-<span class="tok-kw">val</span> srgb = <span class="tok-fn">skinTone</span>(cm = <span class="tok-num">0.06f</span>, bm = <span class="tok-num">0.70f</span>, ch = <span class="tok-num">0.03f</span>)
+<span class="tok-kw">val</span> srgb = <span class="tok-fn">skinTone</span>(cm = <span class="tok-num">0.12f</span>, bm = <span class="tok-num">0.70f</span>, ch = <span class="tok-num">0.30f</span>)
 
 <span class="tok-cm">// Allocation-free, physically accurate linear RGB for lighting/shaders</span>
 <span class="tok-kw">val</span> scratch = FloatArray(<span class="tok-num">3</span>)
-<span class="tok-fn">skinToneLinearRgb</span>(cm = <span class="tok-num">0.06f</span>, bm = <span class="tok-num">0.70f</span>, ch = <span class="tok-num">0.03f</span>, colorfulness = <span class="tok-num">0.0f</span>, out = scratch)</code></pre>
+<span class="tok-fn">skinToneLinearRgb</span>(cm = <span class="tok-num">0.12f</span>, bm = <span class="tok-num">0.70f</span>, ch = <span class="tok-num">0.30f</span>, colorfulness = <span class="tok-num">0.0f</span>, out = scratch)</code></pre>
             </div>
           </div>
 
@@ -638,10 +633,10 @@
               <pre id="code-cpp" role="region" aria-labelledby="heading-cpp" tabindex="0"><code><span class="tok-kw">#include</span> <span class="tok-str">"hueman.hpp"</span>
 
 <span class="tok-cm">// Gamma-encoded sRGB triplet in [0.0f, 1.0f] (default: full 2D display look)</span>
-<span class="tok-kw">auto</span> srgb = hueman::<span class="tok-fn">skinTone</span>(<span class="tok-num">0.06f</span>, <span class="tok-num">0.70f</span>, <span class="tok-num">0.03f</span>);
+<span class="tok-kw">auto</span> srgb = hueman::<span class="tok-fn">skinTone</span>(<span class="tok-num">0.12f</span>, <span class="tok-num">0.70f</span>, <span class="tok-num">0.30f</span>);
 
 <span class="tok-cm">// Physically accurate linear sRGB reflectance (colorfulness = 0)</span>
-<span class="tok-kw">auto</span> linear = hueman::<span class="tok-fn">skinToneLinearRgb</span>(<span class="tok-num">0.06f</span>, <span class="tok-num">0.70f</span>, <span class="tok-num">0.03f</span>, <span class="tok-num">0.0f</span>);</code></pre>
+<span class="tok-kw">auto</span> linear = hueman::<span class="tok-fn">skinToneLinearRgb</span>(<span class="tok-num">0.12f</span>, <span class="tok-num">0.70f</span>, <span class="tok-num">0.30f</span>, <span class="tok-num">0.0f</span>);</code></pre>
             </div>
           </div>
 
@@ -674,7 +669,7 @@
 <span class="tok-kw">vec3</span> albedo = <span class="tok-fn">skinToneLinearRgb</span>(uMelanin, uBlend, uHemoglobin, <span class="tok-num">0.0</span>);
 
 <span class="tok-cm">// Or output display-encoded sRGB directly for a 2D UI swatch</span>
-<span class="tok-kw">vec3</span> swatch = <span class="tok-fn">skinTone</span>(<span class="tok-num">0.06</span>, <span class="tok-num">0.70</span>, <span class="tok-num">0.03</span>);</code></pre>
+<span class="tok-kw">vec3</span> swatch = <span class="tok-fn">skinTone</span>(<span class="tok-num">0.12</span>, <span class="tok-num">0.70</span>, <span class="tok-num">0.30</span>);</code></pre>
             </div>
           </div>
 
@@ -705,11 +700,11 @@
               </div>
               <pre id="code-js" role="region" aria-labelledby="heading-js" tabindex="0"><code><span class="tok-kw">import</span> { skinTone, skinToneLinearRgb } <span class="tok-kw">from</span> <span class="tok-str">"./hueman.js"</span>;
 
-<span class="tok-kw">const</span> [r, g, b] = <span class="tok-fn">skinTone</span>(<span class="tok-num">0.06</span>, <span class="tok-num">0.70</span>, <span class="tok-num">0.03</span>);
+<span class="tok-kw">const</span> [r, g, b] = <span class="tok-fn">skinTone</span>(<span class="tok-num">0.12</span>, <span class="tok-num">0.70</span>, <span class="tok-num">0.30</span>);
 
 <span class="tok-cm">// Reuse a preallocated Float32Array in tight loops</span>
 <span class="tok-kw">const</span> out = <span class="tok-kw">new</span> Float32Array(<span class="tok-num">3</span>);
-<span class="tok-fn">skinToneLinearRgb</span>(<span class="tok-num">0.06</span>, <span class="tok-num">0.70</span>, <span class="tok-num">0.03</span>, <span class="tok-num">0.0</span>, out);</code></pre>
+<span class="tok-fn">skinToneLinearRgb</span>(<span class="tok-num">0.12</span>, <span class="tok-num">0.70</span>, <span class="tok-num">0.30</span>, <span class="tok-num">0.0</span>, out);</code></pre>
             </div>
           </div>
         </div>

@@ -57,19 +57,19 @@ function linearToSRGB(c) {
 /**
  * Computes a human skin tone in linear sRGB.
  *
- * @param {number} cm Epidermal melanin volume fraction in [0.0, 0.5].
+ * @param {number} cm Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5]).
  * @param {number} bm Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin).
- * @param {number} ch Dermal hemoglobin volume fraction in [0.001, 0.1].
+ * @param {number} ch Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1]).
  * @param {number} [colorfulness=1.0] 2D display look in [0.0, 1.0]: 0.0 is physically accurate,
  *   1.0 is the full look for flat 2D UI swatches.
  * @param {number[] | Float32Array} [out] Optional 3-element destination array.
  * @returns {number[] | Float32Array} Linear sRGB triplet `[r, g, b]`.
  */
 export function skinToneLinearRgb(cm, bm, ch, colorfulness = 1.0, out = [0.0, 0.0, 0.0]) {
-    const sm = Math.sqrt(cm > 0.0 ? cm : 0.0);
-    const sh = Math.sqrt(ch > 0.0 ? ch : 0.0);
+    const sm = Math.sqrt(Math.min(Math.max(cm, 0.0), 1.0) * 0.5);
+    const sh = Math.sqrt(0.001 + Math.min(Math.max(ch, 0.0), 1.0) * 0.099);
     const u = (3.27279221 * sm) / (sm + 0.45) - 1.0;
-    const v = 2.0 * bm - 1.0;
+    const v = 2.0 * Math.min(Math.max(bm, 0.0), 1.0) - 1.0;
     const w = (3.87332546 * sh) / (sh + 0.12) - 1.80782920;
     const v2 = v * v, v3 = v2 * v, w2 = w * w;
     const psi1 = v;
@@ -117,9 +117,9 @@ export function skinToneLinearRgb(cm, bm, ch, colorfulness = 1.0, out = [0.0, 0.
 /**
  * Computes a human skin tone in gamma-encoded sRGB `[0.0, 1.0]`.
  *
- * @param {number} cm Epidermal melanin volume fraction in [0.0, 0.5].
+ * @param {number} cm Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5]).
  * @param {number} bm Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin).
- * @param {number} ch Dermal hemoglobin volume fraction in [0.001, 0.1].
+ * @param {number} ch Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1]).
  * @param {number} [colorfulness=1.0] 2D display look in [0.0, 1.0]: 0.0 is physically accurate,
  *   1.0 is the full look for flat 2D UI swatches.
  * @param {number[] | Float32Array} [out] Optional 3-element destination array.

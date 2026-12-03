@@ -17,9 +17,9 @@
 // Closed-form human skin tone approximation of Donner & Jensen (2006) "A Spectral BSSRDF for Shading Human Skin" - balanced preset (standard Horner, 9x8 = 72 floats/channel, max sRGB error < 0.75/255 vs. the exact model at colorfulness 0).
 //
 // Parameters:
-//   cm: Epidermal melanin volume fraction in [0.0, 0.5]
+//   cm: Epidermal melanin in [0.0, 1.0] (remapped internally to volume fraction [0.0, 0.5])
 //   bm: Melanin type blend in [0.0, 1.0] (1.0 = eumelanin, 0.0 = pheomelanin)
-//   ch: Dermal hemoglobin volume fraction in [0.001, 0.1]
+//   ch: Dermal hemoglobin in [0.0, 1.0] (remapped internally to volume fraction [0.001, 0.1])
 //   colorfulness: 2D display look in [0.0, 1.0] (0.0 = physically accurate, 1.0 (default) = full look for flat 2D UI swatches: more colorful light tones, more lightness contrast)
 
 vec3 huemanApplyColorfulness(vec3 rgb, float c) {
@@ -51,10 +51,10 @@ vec3 huemanApplyColorfulness(vec3 rgb, float c) {
 }
 
 vec3 skinToneLinearRgb(float cm, float bm, float ch, float colorfulness) {
-    float sm = sqrt(max(cm, 0.0));
-    float sh = sqrt(max(ch, 0.0));
+    float sm = sqrt(clamp(cm, 0.0, 1.0) * 0.5);
+    float sh = sqrt(0.001 + clamp(ch, 0.0, 1.0) * 0.099);
     float u = (3.27279221 * sm) / (sm + 0.45) - 1.0;
-    float v = 2.0 * bm - 1.0;
+    float v = 2.0 * clamp(bm, 0.0, 1.0) - 1.0;
     float w = (3.87332546 * sh) / (sh + 0.12) - 1.80782920;
     float v2 = v * v, v3 = v2 * v, w2 = w * w;
     float psi1 = v;

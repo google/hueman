@@ -213,8 +213,8 @@ def test_display_colorfulness():
     from skin_bssrdf.approx import approx_skin_linear_rgb
     from skin_bssrdf.renderer import apply_colorfulness, linear_srgb_to_oklab
 
-    light = approx_skin_linear_rgb(0.01, 0.7, 0.03, colorfulness=0.0)
-    dark = approx_skin_linear_rgb(0.48, 0.7, 0.03, colorfulness=0.0)
+    light = approx_skin_linear_rgb(0.02, 0.7, 0.3, colorfulness=0.0)
+    dark = approx_skin_linear_rgb(0.96, 0.7, 0.3, colorfulness=0.0)
     assert np.array_equal(apply_colorfulness(light, 0.0), light)
     assert np.allclose(apply_colorfulness(light, 1.7), apply_colorfulness(light, 1.0))  # clamped to [0, 1]
 
@@ -231,8 +231,8 @@ def test_display_colorfulness():
     # Monotone in strength
     assert lch(apply_colorfulness(light, 0.5))[1] < Cl1
     # Approximation scalar/vector paths agree with colorfulness
-    v = approx_skin_linear_rgb(np.array([0.03]), np.array([0.7]), np.array([0.03]), colorfulness=0.7)[0]
-    assert np.allclose(v, approx_skin_linear_rgb(0.03, 0.7, 0.03, colorfulness=0.7), atol=1e-14)
+    v = approx_skin_linear_rgb(np.array([0.06]), np.array([0.7]), np.array([0.3]), colorfulness=0.7)[0]
+    assert np.allclose(v, approx_skin_linear_rgb(0.06, 0.7, 0.3, colorfulness=0.7), atol=1e-14)
     # Exact pipeline honors colorfulness
     p = SkinParameters()
     assert not np.allclose(compute_skin_patch_color(p, colorfulness=1.0), compute_skin_patch_color(p))
@@ -364,7 +364,7 @@ def test_unified_cli_approx_and_render(tmp_path, capsys):
     assert "vec3 skinToneLinearRgb(" in out_glsl
     assert "vec3 skinTone(" in out_glsl
 
-    cli_main(["approx", "--cm", "0.02", "--bm", "0.75", "--ch", "0.005"])
+    cli_main(["approx", "--cm", "0.04", "--bm", "0.75", "--ch", "0.05"])
     out_eval = capsys.readouterr().out
     assert "sRGB Error" in out_eval
 
@@ -380,23 +380,35 @@ def test_unified_cli_approx_and_render(tmp_path, capsys):
 
 def test_closed_form_skin_approximation_accuracy_and_codegen():
     """The closed-form approximation stays within its documented 0.75/255 max sRGB error (colorfulness 0)
-    at domain corners, interior points and near-zero melanin, and code generation emits every language."""
+    at domain corners, interior points and near-zero melanin, remaps [0, 1] inputs accurately and
+    clamps out-of-range inputs, and code generation emits every language."""
     from skin_bssrdf.approx import (
         approx_skin_linear_rgb,
         approx_skin_srgb,
+        ch_to_physical,
+        cm_to_physical,
         generate_shader_code,
+        warp_skin_coordinates,
     )
     from skin_bssrdf.renderer import linear_to_srgb, xyz_to_linear_srgb
 
-    # Sample corners, interior, and near-zero melanin transition points
-    cm_pts = np.array([0.0, 0.002, 0.008, 0.014, 0.03, 0.08, 0.15, 0.30, 0.50])
+    # Endpoints of normalized [0, 1]^3 map to [-1, 1]^3 exactly
+    assert np.allclose(warp_skin_coordinates(0.0, 0.0, 0.0), (-1.0, -1.0, -1.0), atol=1e-12)
+    assert np.allclose(warp_skin_coordinates(1.0, 1.0, 1.0), (1.0, 1.0, 1.0), atol=1e-12)
+
+    # Sample corners, interior, and near-zero melanin transition points in normalized [0, 1]^3
+    cm_pts = np.array([0.0, 0.004, 0.016, 0.028, 0.06, 0.16, 0.30, 0.60, 1.0])
     bm_pts = np.array([0.0, 0.25, 0.50, 0.75, 1.0])
-    ch_pts = np.array([0.001, 0.005, 0.015, 0.04, 0.10])
+    ch_pts = np.array([0.0, 0.04, 0.14, 0.40, 1.0])
     cm_g, bm_g, ch_g = np.meshgrid(cm_pts, bm_pts, ch_pts, indexing="ij")
 
     exact_lin = np.empty(cm_g.shape + (3,), dtype=np.float64)
     for idx in np.ndindex(cm_g.shape):
-        p = SkinParameters(Cm=float(cm_g[idx]), Bm=float(bm_g[idx]), Ch=float(ch_g[idx]))
+        p = SkinParameters(
+            Cm=float(cm_to_physical(cm_g[idx])),
+            Bm=float(bm_g[idx]),
+            Ch=float(ch_to_physical(ch_g[idx])),
+        )
         spec = compute_skin_patch_spectrum(
             p, furnace_specular="attenuate_only", boundary_mode="matched"
         )
@@ -412,11 +424,23 @@ def test_closed_form_skin_approximation_accuracy_and_codegen():
         assert err_255 <= bound, f"Preset {preset} exceeded bound {bound}/255: {err_255:.3f}/255"
 
         # Scalar and array inputs agree
-        s_lin = approx_skin_linear_rgb(0.045, 0.25, 0.015, preset=preset)  # type: ignore[arg-type]
+        s_lin = approx_skin_linear_rgb(0.09, 0.25, 0.14, preset=preset)  # type: ignore[arg-type]
         v_lin = approx_skin_linear_rgb(
-            np.array([0.045]), np.array([0.25]), np.array([0.015]), preset=preset  # type: ignore[arg-type]
+            np.array([0.09]), np.array([0.25]), np.array([0.14]), preset=preset  # type: ignore[arg-type]
         )[0]
         assert np.allclose(s_lin, v_lin, atol=1e-14)
+
+        # Out-of-range inputs clamp to [0, 1]
+        assert np.allclose(
+            approx_skin_linear_rgb(-0.2, -0.5, -0.1, preset=preset),  # type: ignore[arg-type]
+            approx_skin_linear_rgb(0.0, 0.0, 0.0, preset=preset),  # type: ignore[arg-type]
+            atol=1e-14,
+        )
+        assert np.allclose(
+            approx_skin_linear_rgb(1.4, 1.8, 1.3, preset=preset),  # type: ignore[arg-type]
+            approx_skin_linear_rgb(1.0, 1.0, 1.0, preset=preset),  # type: ignore[arg-type]
+            atol=1e-14,
+        )
 
     for lang in ("cpp", "glsl", "kotlin", "js"):
         code_std = generate_shader_code(preset="balanced", language=lang, fast=False)  # type: ignore[arg-type]
@@ -432,10 +456,13 @@ def test_closed_form_skin_approximation_accuracy_and_codegen():
 
 
 _CROSS_LANGUAGE_POINTS = [
-    (0.005, 0.70, 0.005),
-    (0.045, 0.30, 0.015),
-    (0.250, 0.50, 0.040),
-    (0.500, 0.90, 0.090),
+    (0.00, 0.00, 0.00),
+    (0.01, 0.70, 0.04),
+    (0.09, 0.30, 0.14),
+    (0.50, 0.50, 0.40),
+    (1.00, 0.90, 0.90),
+    (1.00, 1.00, 1.00),
+    (-0.20, 1.50, 1.25),
 ]
 
 
@@ -620,9 +647,9 @@ def test_generated_glsl_compiles(generated_libraries, tmp_path):
             + glsl_text
             + "\nout vec4 fragColor;\n"
             + "void main() {\n"
-            + "    vec3 c1 = skinTone(0.045, 0.30, 0.015);\n"
-            + "    vec3 c2 = skinToneLinearRgb(0.045, 0.30, 0.015, 0.5);\n"
-            + "    vec3 c3 = skinTone(0.045, 0.30, 0.015, 1.0);\n"
+            + "    vec3 c1 = skinTone(0.09, 0.30, 0.14);\n"
+            + "    vec3 c2 = skinToneLinearRgb(0.09, 0.30, 0.14, 0.5);\n"
+            + "    vec3 c3 = skinTone(0.09, 0.30, 0.14, 1.0);\n"
             + "    fragColor = vec4(c1 + c2 + c3, 1.0);\n"
             + "}\n",
             encoding="utf-8",

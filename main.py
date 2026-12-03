@@ -62,6 +62,8 @@ from skin_bssrdf.approx import (
     COEFFS_BALANCED_72,
     COEFFS_COMPACT_56,
     COEFFS_HIGH_108,
+    ch_to_physical,
+    cm_to_physical,
     compute_exact_linear_rgb_grid,
     fit_skin_approx_coefficients,
 )
@@ -182,13 +184,16 @@ def _run_approx_benchmark() -> None:
     print("=== Closed-Form Skin Tone Approximation Benchmark ===")
     rng = np.random.default_rng(42)
     n_samples = 200
-    cm_pts = rng.uniform(0.0, 0.5, size=n_samples)
+    cm_pts = rng.uniform(0.0, 1.0, size=n_samples)
     bm_pts = rng.uniform(0.0, 1.0, size=n_samples)
-    ch_pts = rng.uniform(0.001, 0.1, size=n_samples)
+    ch_pts = rng.uniform(0.0, 1.0, size=n_samples)
 
     t0 = time.perf_counter()
     exact_lin = np.array(
-        [_exact_skin_linear_rgb(float(c), float(b), float(h)) for c, b, h in zip(cm_pts, bm_pts, ch_pts)]
+        [
+            _exact_skin_linear_rgb(float(cm_to_physical(c)), float(b), float(ch_to_physical(h)))
+            for c, b, h in zip(cm_pts, bm_pts, ch_pts)
+        ]
     )
     dt_exact = (time.perf_counter() - t0) / n_samples
     exact_srgb = linear_to_srgb(exact_lin, clip=True)
@@ -262,10 +267,10 @@ def _run_approx_full_validation() -> None:
     """Validate all 3 presets across the full 256 x 256 x 256 (16,777,216-point) grid."""
     print("Computing exact float64 ground truth on full 256 x 256 x 256 grid...")
     t0 = time.perf_counter()
-    cm_256 = np.linspace(0.0, 0.5, 256)
+    cm_256 = np.linspace(0.0, 1.0, 256)
     bm_256 = np.linspace(0.0, 1.0, 256)
-    ch_256 = np.linspace(0.001, 0.1, 256)
-    lin_256 = compute_exact_linear_rgb_grid(cm_256, bm_256, ch_256)
+    ch_256 = np.linspace(0.0, 1.0, 256)
+    lin_256 = compute_exact_linear_rgb_grid(cm_to_physical(cm_256), bm_256, ch_to_physical(ch_256))
     srgb_256 = linear_to_srgb(lin_256, clip=True)
     print(f"Ground truth computed in {time.perf_counter() - t0:.2f}s.")
 
@@ -299,15 +304,17 @@ def cmd_approx(args: argparse.Namespace) -> None:
         return
 
     if args.cm is not None or args.bm is not None or args.ch is not None:
-        cm = 0.03 if args.cm is None else args.cm
+        cm = 0.06 if args.cm is None else args.cm
         bm = 0.70 if args.bm is None else args.bm
-        ch = 0.03 if args.ch is None else args.ch
-        lin_exact = _exact_skin_linear_rgb(cm, bm, ch)
-        srgb_exact = compute_skin_patch_color(SkinParameters(Cm=cm, Bm=bm, Ch=ch))
+        ch = 0.30 if args.ch is None else args.ch
+        cm_phys = float(cm_to_physical(cm))
+        ch_phys = float(ch_to_physical(ch))
+        lin_exact = _exact_skin_linear_rgb(cm_phys, bm, ch_phys)
+        srgb_exact = compute_skin_patch_color(SkinParameters(Cm=cm_phys, Bm=bm, Ch=ch_phys))
         lin_approx = approx_skin_linear_rgb(cm, bm, ch, preset=preset, colorfulness=0.0)
         srgb_approx = approx_skin_srgb(cm, bm, ch, preset=preset, colorfulness=0.0)
         err_255 = np.abs(srgb_approx - srgb_exact) * 255.0
-        print(f"Parameters : Cm={cm}, Bm={bm}, Ch={ch} (preset={preset!r})")
+        print(f"Parameters : cm={cm} (phys={cm_phys:.4f}), bm={bm}, ch={ch} (phys={ch_phys:.4f}) (preset={preset!r})")
         print(f"Exact  Lin : ({lin_exact[0]:.6f}, {lin_exact[1]:.6f}, {lin_exact[2]:.6f})")
         print(f"Approx Lin : ({lin_approx[0]:.6f}, {lin_approx[1]:.6f}, {lin_approx[2]:.6f})")
         print(f"Exact  sRGB: ({srgb_exact[0]*255:.2f}, {srgb_exact[1]*255:.2f}, {srgb_exact[2]*255:.2f})")
@@ -434,9 +441,9 @@ def build_parser() -> argparse.ArgumentParser:
         "approx",
         help="Benchmark, evaluate, fit, or emit shader/host code for closed-form approximations.",
     )
-    p_approx.add_argument("--cm", type=float, default=None, help="Melanin volume fraction in [0.0, 0.5].")
+    p_approx.add_argument("--cm", type=float, default=None, help="Normalized epidermal melanin in [0.0, 1.0] (remapped to [0.0, 0.5]).")
     p_approx.add_argument("--bm", type=float, default=None, help="Melanin blend in [0.0, 1.0].")
-    p_approx.add_argument("--ch", type=float, default=None, help="Hemoglobin volume fraction in [0.001, 0.1].")
+    p_approx.add_argument("--ch", type=float, default=None, help="Normalized dermal hemoglobin in [0.0, 1.0] (remapped to [0.001, 0.1]).")
     p_approx.add_argument("--preset", type=str, default="balanced", choices=["compact", "balanced", "high"])
     p_approx.add_argument(
         "--emit",
